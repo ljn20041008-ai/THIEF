@@ -2,15 +2,22 @@
 const loc=cfg.tiles
 const roads=Array.from({length:20},(_,y)=>Array.from({length:32},(_,x)=>
  ([5,10,16].includes(y)&&x>=4&&x<=27)||([10,16,22].includes(x)&&y>=5&&y<=16)))
+// Coordinates are road cell centres. Keep the entire foot box on the road.
+function fits(x,y){
+ const [w,h]=cfg.motion.footprint
+ return [-w/2,w/2].every(dx=>[-h/2,h/2].every(dy=>
+  !!roads[Math.floor(y+.5+dy)]?.[Math.floor(x+.5+dx)]))
+}
 function route(from,to){
+ if(!fits(...from)||!fits(...to))return [from]
  let q=[[from]],seen=new Set([String(from)])
  for(let p of q){
   let [x,y]=p.at(-1)
   if(String([x,y])===String(to))return p
   for(let n of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])
-   if(roads[n[1]]?.[n[0]]&&!seen.has(String(n))){seen.add(String(n));q.push([...p,n])}
+   if(fits(...n)&&!seen.has(String(n))){seen.add(String(n));q.push([...p,n])}
  }
- throw Error('地图节点不连通')
+ return [from]
 }
 let seed=37
 function rand(n){seed=seed*16807%2147483647;return Math.floor(seed*n/2147483647)}
@@ -98,10 +105,10 @@ function landscape(){
 landscape()
 // Slouching traveller, patched teal jacket and worn ochre cap.
 const motions={
- Moving:'移动 · 四向行走',Observing:'观察 · 眨眼停步',Search:'检索 · 眯眼点头',Socializing:'交流 · 眼神左右移动',
+ Idle:'待机 · 放松站立，轻轻呼吸',Slow:'慢走 · 小步缓行',Moving:'移动 · 四向行走',Observing:'观察 · 眨眼停步',Search:'检索 · 眯眼点头',Socializing:'交流 · 眼神左右移动',
  Eating:'进食 · 举起面包，闭眼点头',Resting:'休息 · 坐下倚靠',Sleeping:'睡眠 · 闭眼呼吸',Inventory:'物品管理 · 站立整理',
- Stealing:'偷窃 · 伸手、停顿、收回',Approaching:'目标评估 · 放慢脚步',Leaving:'离开目标 · 转身走开',Loot:'赃物管理 · 耸肩',
- ChangingShelter:'切换据点 · 放下背包倚靠',Adjust:'日程调整 · 停步转向',Volunteer:'义工 · 点头整理物品',
+ Stealing:'偷窃 · 伸手、停顿、收回',Success:'得手 · 蹦高庆祝，金币闪光，收进背包',Approaching:'目标评估 · 弓背转头，上下打量',Leaving:'离开目标 · 转身走开',Loot:'赃物管理 · 摘下书包，拉开拉链',
+ ChangingShelter:'切换据点 · 放下背包倚靠',Adjust:'日程调整 · 停步转向',Volunteer:'义工 · 双手持扫把清扫灰尘',
  Helping:'无名善意 · 放下物品后转身',Deny:'嘴硬心软 · 摆手移开视线',Watching:'意外卷入 · 伸长脖子',Return:'物品归还 · 递出物品后退',
  Fleeing:'跑开 · 加速摆臂',Wandering:'闲逛 · 慢步张望',Anxious:'紧张 · 发抖、冒汗',Shopping:'购买 · 付款收货',SeekingCare:'求医 · 按住手臂',Entertaining:'娱乐 · 踏步摇摆'
 }
@@ -127,16 +134,16 @@ function previewOrigin(a){
  return offset
 }
 function pose(canvas,a,ms,travel=null,mirror=false){
- const origin=canvas.id==='stage'?previewOrigin(a).map((n,i)=>n+(i?canvas.height:canvas.width)/2):[4,4]
+ const origin=['stage','packCanvas'].includes(canvas.id)?previewOrigin(a).map((n,i)=>n+(i?canvas.height:canvas.width)/2):[4,4]
  drawPose(canvas,a,ms,travel,mirror,origin)
 }
 function drawPose(canvas,a,ms,travel,mirror,origin){
  const c=canvas.getContext('2d'),f=Math.floor(Math.max(ms,0)/125)%16
  const pulse=Math.round(2-2*Math.cos(f*Math.PI/8)),nod=pulse>=3?2:0
- let walk=['Moving','Approaching','Fleeing','Wandering','Leaving','Adjust'].includes(a)
- let dir=travel||({Moving:['down','left','up','right'][f>>2],Leaving:f<3?'down':'left',Fleeing:'right',Approaching:'right',Adjust:f<6?'right':'left',Wandering:f<8?'right':'left',Helping:f>=11?'up':'down'}[a]||'down')
+ let walk=['Moving','Slow','Fleeing','Wandering','Leaving','Adjust'].includes(a)
+ let dir=travel||({Moving:['down','left','up','right'][f>>2],Leaving:f<3?'down':'left',Fleeing:'right',Slow:'right',Adjust:f<6?'right':'left',Wandering:f<8?'right':'left',Helping:f>=11?'up':'down'}[a]||'down')
  let back=dir==='up',side=dir==='left'||dir==='right'
- let leg=walk?[0,1,0,-1][Math.floor(ms/(a==='Fleeing'?64:a==='Approaching'?210:115))%4]||0:0
+ let leg=walk?[0,1,0,-1][Math.floor(ms/(a==='Fleeing'?64:a==='Slow'?240:115))%4]||0:0
  if(a==='Adjust'&&f>=4&&f<=8)leg=0
  const sit=a==='Sleeping'||(['Resting','ChangingShelter'].includes(a)&&f>=3&&f<15)
  let lean=sit?(a==='Sleeping'?-3:-1-Math.floor(pulse/2)):a==='Anxious'?f%2:a==='Entertaining'?Math.round((pulse-2)*1.5):0
@@ -145,6 +152,13 @@ function drawPose(canvas,a,ms,travel,mirror,origin){
  let eyes=a==='Socializing'?(f<7?-1:1):a==='Deny'?-1:0
  let closed=a==='Sleeping'||(a==='Eating'&&nod)||f===14||(a==='Observing'&&[3,4,9].includes(f))
  function r(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ function bag(x,y,zip=0){
+  r(x+3,y-2,5,3,dark);r(x+4,y-1,3,1,sand)
+  r(x,y,11,10,'#412636');r(x+1,y+1,9,8,'#ab5434')
+  r(x+1,y+1,9,2,'#ed9950');r(x+1,y+3,9,1,white)
+  if(zip)r(x+1,y+2,zip,3,'#321f2c')
+  r(x+1+zip,y+3,2,2,'#ffdc60');r(x+2,y+6,7,3,wood);r(x+2,y+6,7,1,sand)
+ }
  function item(x,y){r(x,y,7,6,dark);r(x+1,y+1,5,4,'#cd8344');r(x+3,y+1,1,4,white);r(x,y+1,7,1,sand)}
  function arm(x,y,u,v){
   for(let color of [dark,'#418078']){
@@ -154,29 +168,44 @@ function drawPose(canvas,a,ms,travel,mirror,origin){
   r(u-2,v-1,5,4,dark);r(u-1,v,3,2,'#ffbc83')
  }
  c.clearRect(0,0,canvas.width,canvas.height);c.save();c.translate(...origin)
- r(7,33,22,2,'#29203250')
+ const jump=a==='Success'?Math.max(0,1-((ms%2000-360)/300)**2):0
+ const inset=Math.round(jump*4)
+ r(7+inset,33,22-2*inset,2,'#29203250')
+ if(a==='Success')c.translate(0,-Math.round(9*jump))
  if(a==='Helping'&&f>=8)item(25,27)
  if(a==='Return'&&f>=9)item(28,19)
  if(a==='ChangingShelter')item(25,26)
  c.translate(8+(a==='Return'&&f>=9?-Math.min(5,f-8):0),9)
  if(dir==='left'||mirror){c.translate(20,0);c.scale(-1,1)}
  for(let i of [-1,1]){
-  let x=8+(side?leg*4:3)*i,y=21-(i*leg>0?2:0)
+  let x=8+(side?leg*(a==='Slow'?2:4):3)*i,y=21-(i*leg>0?2:0)
   if(sit){x+=3;r(x-2,20,7,4,dark)}
   r(x,18,4,6,dark);r(x,y+2,5,2,'#402f31');r(x+1,y+2,3,1,'#bf8050')
  }
  c.translate(lean,sit?(pulse>2?3:2):leg?-1:a==='Entertaining'?-nod:a==='Helping'&&f>=6&&f<=10?2:0)
+ if(a==='Idle')c.translate(0,pulse>2?1:0)
+ const scan=a==='Approaching',turn=(scan||a==='Slow'||a==='Wandering')?[-1,0,1,0][f>>2]:0
+ if(scan){r(1,12,16,7,dark);r(2,13,14,4,'#437b73');c.translate(0,1)}
+ const worn=!['Sleeping','Loot','ChangingShelter'].includes(a)
+ if(worn&&!back)bag(side?-4:0,12)
  r(3,12,14,10,dark);r(4,13,12,8,'#296066');r(5,14,9,5,'#458780');r(5,17,3,3,'#bd825a')
  r(9,14,2,7,'#234e56');r(4,12,12,3,'#af4933');r(5,13,8,1,'#ff8e42')
  if(lift)r(8,10-lift,5,lift+2,'#db925e')
- if(back){r(6,15,8,6,wood);r(7,15,6,3,sand)}
- c.save();c.translate(lean<0?-1:0,headY-lift)
+ if(worn&&!back){
+  for(let x of side?[6]:[5,14]){r(x,13,2,7,'#693e32');r(x,15,2,2,sand)}
+ }
+ if(back&&worn)bag(5,13)
+ if(scan){headY=2;eyes=turn}
+ 
+ c.save();c.translate((lean<0?-1:0)+turn*3,headY-lift)
+ if(!scan&&turn){side=true;back=false;eyes=1}
+ if(turn<0){c.translate(20,0);c.scale(-1,1);eyes=1}
  r(3,4,14,9,dark);r(2,6,16,5,dark);r(4,5,12,7,'#674132')
  if(!back){
   r(side?9:5,7,side?8:11,5,'#ffc088');r(7,12,8,1,'#cf7957')
   for(let x of side?[14]:[8,14]){
    if(closed||a==='Search'&&pulse>0)r(x-1,9,3,1,dark)
-   else r(x+eyes,8,1,2,dark)
+   else r(x+eyes,scan?7+Math.floor(f%4/2)*2:8,1,2,dark)
   }
   r(11,11,2,a==='Socializing'&&f%2?2:1,wood);r(5,6,5,2,dark)
  }
@@ -190,7 +219,7 @@ function drawPose(canvas,a,ms,travel,mirror,origin){
   r(12,6,2,1,hair);r(15,6,2,side?1:5,hair)
   if(!side)r(4,10,1,4,ink)
  }else{r(4,6,12,5,hair);r(6,7,1,3,shine);r(13,7,1,3,shine)}
- const bx=back?10:side?0:2,by=back?12:11
+ const bx=back?10:side||turn?0:2,by=back?12:11
  r(bx-3,by-3,7,7,ink);r(bx-4,by-2,9,5,ink)
  r(bx-2,by-2,5,5,hair);r(bx-3,by-1,7,3,hair)
  r(bx-2,by-1,2,1,shine);r(bx-1,by-2,3,1,shine)
@@ -202,11 +231,14 @@ function drawPose(canvas,a,ms,travel,mirror,origin){
  if(walk){left=[4-leg*4,17+leg];right=[15+leg*4,17-leg]}
  if(sit){left=[6,17];right=[15,17]}
  if(a==='Deny')right=[19+(f%4<2?3:-2),9+f%3]
- if(a==='Loot'){left=[1,18-pulse*2];right=[19,18-pulse*2]}
+ if(a==='Loot'){left=[2+Math.min(f,5),13+Math.min(f,6)];right=[f<7?14:8+Math.min(8,f-7),16]}
+ if(a==='Idle'){left=[4,18];right=[15,18]}
+ if(a==='Volunteer'){left=[9+pulse,18];right=[16,13]}
+ if(a==='Success'){right=[18,13-pulse];if(jump>.2)left=[-1,11]}
  if(a==='Helping'&&f<9)right=[16,16+Math.min(5,f)]
  if(a==='Stealing')right=[16+Math.min(7,pulse*2),18-pulse]
  if(a==='Return'&&f<9)right=[14+f,15]
- if(a==='Volunteer'||a==='Inventory'){right=[16-pulse*2,16];left=[5,17]}
+ if(a==='Inventory'){right=[16-pulse*2,16];left=[5,17]}
  if(a==='Shopping')right=[17+pulse,16]
  if(a==='Eating')right=[16,19-pulse]
  if(a==='SeekingCare')right=[6,16+pulse]
@@ -216,12 +248,101 @@ function drawPose(canvas,a,ms,travel,mirror,origin){
  if(a==='Search')right=[18,10+nod]
  arm(4,15,...left);arm(15,15,...right)
  if(a==='Eating'){r(9,16-pulse,7,5,wood);r(10,15-pulse,5,5,'#efa54e');r(11,16-pulse,3,1,white)}
- if(a==='Volunteer')item(5+pulse*3,18-nod)
+ if(a==='Volunteer'){
+  const end=2+pulse*4
+  for(let i=0;i<17;i++){let x=18+(end-18)*i/16;r(x,6+i,2,1,'#71402d');r(x,6+i,1,1,'#e9af68')}
+  r(end-3,21,7,2,wood);r(end-4,23,9,3,'#d89b42')
+  for(let i=-3;i<=3;i+=2)r(end+i,23,1,3,white)
+  for(let j=0;j<4;j++)r(end+(f<8?1:-1)*(5+j),24-(j+f)%4,2,1,'#fff1cc')
+  r(15,12,3,2,'#ffc088')
+ }
+ if(a==='Loot'){
+  let n=Math.min(6,f)
+  bag(-4+n*2,11+Math.min(n,4),Math.max(0,f-7))
+  if(f>6)r(8+f-7,17,3,2,'#ffc088')
+ }
+ if(a==='Success'){
+  r(17,5-pulse,6,7,wood);r(18,5-pulse,4,6,'#ffd638');r(19,6-pulse,1,3,white)
+  for(let x of [15,25]){r(x-1,4+f%3,3,1,white);r(x,3+f%3,1,3,white)}
+ }
  if(a==='Inventory')item(7,15+f%2)
  if(a==='Shopping'&&f>7)item(11,16)
  if(a==='Helping'&&f<8)item(14,14+Math.floor(f*.7))
  if(a==='Return'&&f<9)item(12+f,13)
- if(a==='Stealing'&&f>=7&&f<15){r(right[0]-1,right[1]-3,4,4,wood);r(right[0],right[1]-3,2,3,'#ffe05c')}
+
  if(a==='Sleeping'){r(17,3-pulse,5,1,white);r(17,7-pulse,5,1,white);for(let i=1;i<4;i++)r(21-i,3+i-pulse,1,1,white)}
  c.restore()
+}
+
+// Shared simulation clock. Changing speed keeps the current animation phase.
+let rate=1,anchor=performance.now(),base=0,stepStart=0
+function simTime(now=performance.now()){return base+(now-anchor)*rate}
+function fast(){
+ const now=performance.now()
+ base=simTime(now);anchor=now
+ rate=rate===4?1:rate*2
+ $('fast').textContent='⏩ 快进 '+rate+'×'
+ if(!timer)play()
+}
+function advance(){
+ if(!timer)return
+ if(simTime()-stepStart>=4900){
+  if(t===71){stop();return}
+  t++;draw()
+ }
+ timer=requestAnimationFrame(advance)
+}
+const film=document.createElement('canvas')
+film.width=1280;film.height=864
+function compose(){
+ const c=film.getContext('2d'),rect=$('land').getBoundingClientRect()
+ c.imageSmoothingEnabled=false
+ c.drawImage($('land'),0,64,1280,800)
+ const scale=1280/rect.width
+ for(const el of ['#tags span','#scene button canvas','#bubble,#dish,#lyonIcon','#badge'].flatMap(sel=>Array.from(document.querySelectorAll(sel)))){
+  const b=el.getBoundingClientRect()
+  if(!b.width||!b.height)continue
+  let x=(b.left-rect.left)*scale,y=64+(b.top-rect.top)*scale
+  if(el.tagName==='CANVAS'){c.drawImage(el,x,y,b.width*scale,b.height*scale);continue}
+  if(!el.textContent)continue
+  c.font=el.classList.contains('tag')?'bold 18px sans-serif':'24px sans-serif'
+  const w=c.measureText(el.textContent).width+14
+  x=Math.max(0,Math.min(1280-w,x+b.width*scale/2-w/2))
+  y=Math.max(64,y+b.height*scale/2-16)
+  c.fillStyle=el.id==='badge'?'#ffcb65':'#17332cdd';c.fillRect(x,y,w,32)
+  c.fillStyle=el.id==='badge'?'#342610':'white';c.fillText(el.textContent,x+7,y+24)
+ }
+ c.fillStyle='#142c26';c.fillRect(0,0,1280,64)
+ c.font='bold 26px sans-serif';c.fillStyle='#ffe3a5'
+ c.fillText('奥托里柯丝    '+$('time').textContent+'    '+rows[t][k].社区公开记录.内容+'    '+rate+'×',28,42,1220)
+}
+function saveFilm(blob,ext){
+ if(!blob?.size){$('notice').textContent='导出失败，请使用新版 Chrome 或 Edge';return}
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download='THIEF-'+Date.now()+'.'+ext
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ $('notice').textContent='已生成 '+ext.toUpperCase()
+}
+function shot(){compose();film.toBlob(b=>saveFilm(b,'png'))}
+let recorder,refresh
+function record(){
+ const btn=$('record')
+ if(recorder){btn.disabled=true;recorder.stop();return}
+ let stream
+ function cleanup(){
+  clearInterval(refresh);stream?.getTracks().forEach(track=>track.stop())
+  recorder=null;btn.disabled=false;btn.textContent='● 录屏';btn.style.color=''
+ }
+ try{
+  compose();stream=film.captureStream(30)
+  const chunks=[],rec=new MediaRecorder(stream)
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  rec.onerror=()=>{$('notice').textContent='录制中断';cleanup()}
+  rec.onstop=()=>{
+   cleanup()
+   saveFilm(new Blob(chunks,{type:rec.mimeType}),rec.mimeType.includes('mp4')?'mp4':'webm')
+  }
+  rec.start(1000);recorder=rec;refresh=setInterval(compose,33)
+  btn.textContent='■ 停止并保存';btn.style.color='#ff9b89';$('notice').textContent='录制中 · 仅游戏地图，无声'
+ }catch{cleanup();$('notice').textContent='当前浏览器不支持录屏，请用 Chrome 或 Edge'}
 }

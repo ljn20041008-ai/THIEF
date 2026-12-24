@@ -188,7 +188,7 @@ class Thief:
         if s["RiskPerception"] > p["RiskThreshold"] and (self.chance(p["TroubleAversion"]) or s["RiskPerception"] >= h["Urgency"]):
             return "Anxious", "风险超过承受范围"
         if e.get("volunteer"):
-            return "Volunteer","在疗愈师处做义工，恢复名誉"
+            return "Volunteer","在疗愈师处扫地，恢复名誉"
         if self.eaten < self.c["foodPerDay"] and (self.eaten<sum(hour>=m for m in self.c["mock"]["meals"]) or s["Hunger"] >= h["Hunger"]):
             if "食物" in s["Inventory"]:
                 return "Eating", "进食补给"
@@ -303,10 +303,10 @@ class Thief:
                 s["Health"] += delta.get("Health",0)
             if a == "Stealing":
                 mem["偷窃事件"] = dict(来源=e.get("id",e.get("person",{}).get("id")), 财富变化=s["Wealth"]-before[0],
-                                    结果="已结算" if s["Wealth"]>before[0] else "未获得资源")
+                                    结果="偷窃成功" if s["Wealth"]>before[0] else "未获得资源")
                 if s["Wealth"]>before[0]:
                     kind="生存" if s["Hunger"]>=c["threshold"]["Hunger"] else "报复" if e.get("revenge") else "贪欲"
-                    self.loot.append(dict(类别=kind,金额=s["Wealth"]-before[0],时步=t))
+                    self.loot.append(dict(编号=f"loot-{t}",来源=mem["偷窃事件"]["来源"],物品="数字货币",类别=kind,金额=s["Wealth"]-before[0],时步=t))
                     mem["偷窃事件"]["类别"]=kind
                     mem["偷窃事件"]["隐藏字段"]=c["hiddenFields"] if self.chance(s["Concealment"]) else []
             if a == "Helping":
