@@ -1,0 +1,617 @@
+{
+  "identity": {
+    "role": "小偷",
+    "name": "奥托里柯丝",
+    "age": 13,
+    "gender": "女",
+    "home": null,
+    "job": null,
+    "income": 0,
+    "english": "Autolycus"
+  },
+  "vision": 8,
+  "attention": 8,
+  "memory": 8,
+  "initial": {
+    "Hunger": 30,
+    "Energy": 80,
+    "Health": 90,
+    "Wealth": 50,
+    "Mood": 60,
+    "Reputation": 30,
+    "Inventory": [
+      "手机",
+      "生活用品",
+      "食物",
+      "食物",
+      "食物"
+    ],
+    "Guilt": 20,
+    "Anxiety": 10,
+    "RiskPerception": 0,
+    "EventAttraction": 0,
+    "OthersNeed": 0,
+    "Urgency": 0,
+    "ObserverCount": 0,
+    "TheftDesire": 0,
+    "Concealment": 50,
+    "TheftHabit": 50
+  },
+  "traits": {
+    "Curiosity": 85,
+    "TroubleAversion": 80,
+    "Greed": 65,
+    "Generosity": 45,
+    "Embarrassment": 80,
+    "ImageDefense": 85,
+    "ScheduleDeviation": 75,
+    "RiskThreshold": 25
+  },
+  "threshold": {
+    "Hunger": 70,
+    "Energy": 25,
+    "Health": 30,
+    "Wealth": 20,
+    "EventAttraction": 70,
+    "OthersNeed": 60,
+    "Urgency": 90,
+    "nightEnd": 9,
+    "sleepBelow": 85
+  },
+  "skills": [
+    "移动",
+    "观察",
+    "交流",
+    "进食",
+    "休息",
+    "交易",
+    "物品管理",
+    "检索",
+    "资源感知",
+    "偷窃",
+    "事件围观",
+    "临时帮助",
+    "据点切换",
+    "自我辩解",
+    "日程调整",
+    "无名善意",
+    "意外卷入",
+    "嘴硬心软",
+    "临时起意",
+    "目标评估",
+    "离开目标",
+    "赃物管理",
+    "物品归还",
+    "义工",
+    "踩点",
+    "下手",
+    "销赃",
+    "伪装"
+  ],
+  "start": "帐篷",
+  "shelters": {
+    "帐篷": {
+      "xy": [
+        1,
+        2
+      ],
+      "available": true,
+      "comfort": 80,
+      "cover": 75,
+      "efficiency": 1,
+      "capacity": 3,
+      "uses": 0,
+      "familiarity": 60
+    },
+    "废弃卡车": {
+      "xy": [
+        6,
+        3
+      ],
+      "available": true,
+      "comfort": 65,
+      "cover": 90,
+      "efficiency": 0.9,
+      "capacity": 6,
+      "uses": 0,
+      "familiarity": 40
+    },
+    "废弃建筑角落": {
+      "xy": [
+        7,
+        7
+      ],
+      "available": true,
+      "comfort": 50,
+      "cover": 65,
+      "efficiency": 0.85,
+      "capacity": 2,
+      "uses": 0,
+      "familiarity": 35
+    },
+    "树林": {
+      "xy": [
+        3,
+        7
+      ],
+      "available": true,
+      "comfort": 55,
+      "cover": 50,
+      "efficiency": 0.8,
+      "capacity": 1,
+      "uses": 0,
+      "familiarity": 30
+    }
+  },
+  "duration": {
+    "Fleeing": [
+      1,
+      1
+    ],
+    "Approaching": [
+      1,
+      1
+    ],
+    "Leaving": [
+      1,
+      1
+    ],
+    "Sleeping": [
+      3,
+      3
+    ],
+    "Eating": [
+      1,
+      1
+    ],
+    "Resting": [
+      2,
+      2
+    ],
+    "Wandering": [
+      2,
+      2
+    ],
+    "Observing": [
+      1,
+      1
+    ],
+    "Watching": [
+      1,
+      1
+    ],
+    "Stealing": [
+      1,
+      1
+    ],
+    "Socializing": [
+      1,
+      1
+    ],
+    "Helping": [
+      1,
+      1
+    ],
+    "Anxious": [
+      1,
+      1
+    ],
+    "Moving": [
+      1,
+      1
+    ],
+    "ChangingShelter": [
+      1,
+      1
+    ],
+    "Entertaining": [
+      1,
+      1
+    ],
+    "Shopping": [
+      1,
+      1
+    ],
+    "SeekingCare": [
+      1,
+      1
+    ],
+    "Volunteer": [
+      1,
+      1
+    ]
+  },
+  "leisure": {
+    "Wandering": 5,
+    "Observing": 2,
+    "Socializing": 2,
+    "Entertaining": 3,
+    "Resting": 2,
+    "ChangingShelter": 2
+  },
+  "hourly": {
+    "Hunger": 4,
+    "Energy": -6,
+    "Anxiety": -4
+  },
+  "effects": {
+    "Fleeing": {
+      "Anxiety": 30
+    },
+    "Sleeping": {
+      "Energy": 26
+    },
+    "Resting": {
+      "Energy": 19
+    },
+    "Eating": {
+      "Hunger": -32
+    },
+    "Anxious": {
+      "Anxiety": 30,
+      "Mood": -4
+    },
+    "Watching": {
+      "Mood": 6
+    },
+    "Helping": {
+      "Guilt": -8,
+      "Mood": 5
+    },
+    "Stealing": {
+      "Guilt": -2,
+      "TheftHabit": 3,
+      "Reputation": -5
+    },
+    "Entertaining": {
+      "Mood": 8
+    },
+    "Socializing": {
+      "Mood": 3
+    },
+    "Volunteer": {
+      "Reputation": 5,
+      "Guilt": -6
+    }
+  },
+  "involvement": 20,
+  "repeatBonus": 15,
+  "publicRest": 0.75,
+  "tiles": {
+    "1,2": [
+      5,
+      5
+    ],
+    "6,3": [
+      26,
+      5
+    ],
+    "3,7": [
+      6,
+      16
+    ],
+    "7,7": [
+      26,
+      16
+    ],
+    "4,4": [
+      16,
+      10
+    ],
+    "5,4": [
+      22,
+      10
+    ],
+    "2,4": [
+      10,
+      10
+    ],
+    "2,3": [
+      10,
+      5
+    ],
+    "3,5": [
+      10,
+      16
+    ],
+    "5,6": [
+      22,
+      16
+    ],
+    "6,5": [
+      26,
+      10
+    ]
+  },
+  "retrieval": {
+    "roadEnds": [
+      4,
+      27
+    ],
+    "high": 8,
+    "low": 6,
+    "minimumAverage": 100,
+    "leavePercent": 70,
+    "medium": 8,
+    "halfRatio": 0.5
+  },
+  "mock": {
+    "encounters": {
+      "7": [
+        "早餐店老板",
+        "low",
+        5,
+        85
+      ],
+      "11": [
+        "中立执法者",
+        "high",
+        7,
+        90
+      ],
+      "14": [
+        "Meta捣蛋鬼",
+        "medium",
+        6,
+        80
+      ],
+      "17": [
+        "疗愈师",
+        "medium",
+        6,
+        80
+      ],
+      "20": [
+        "老年维修师",
+        "low",
+        4,
+        18
+      ],
+      "26": [
+        "原始生产者（牧人）",
+        "low",
+        5,
+        95
+      ],
+      "32": [
+        "中立执法者",
+        "high",
+        2,
+        70
+      ],
+      "40": [
+        "音乐剧演员",
+        "low",
+        5,
+        20
+      ],
+      "44": [
+        "疗愈师",
+        "medium",
+        5,
+        80
+      ],
+      "55": [
+        "早餐店老板",
+        "low",
+        5,
+        80
+      ],
+      "62": [
+        "原始生产者（牧人）",
+        "low",
+        3,
+        55
+      ]
+    },
+    "seed": 42,
+    "days": 3,
+    "startHour": 0,
+    "public": [
+      4,
+      4
+    ],
+    "walk": [
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        5
+      ]
+    ],
+    "shop": [
+      5,
+      4
+    ],
+    "clinic": [
+      2,
+      4
+    ],
+    "price": 6,
+    "batch": 3,
+    "care": 35,
+    "gain": 12,
+    "closures": {
+      "帐篷": [
+        4,
+        16
+      ],
+      "废弃卡车": [
+        29,
+        37
+      ],
+      "树林": [
+        50,
+        58
+      ]
+    },
+    "events": [
+      {},
+      {},
+      {
+        "EventAttraction": 85
+      },
+      {
+        "RiskPerception": 45
+      },
+      {
+        "OthersNeed": 75,
+        "id": "A"
+      },
+      {
+        "OthersNeed": 95,
+        "Urgency": 96,
+        "ObserverCount": 2,
+        "id": "B"
+      },
+      {},
+      {}
+    ],
+    "volunteerSteps": [
+      18,
+      45
+    ],
+    "meals": [
+      9,
+      13,
+      19
+    ]
+  },
+  "bio": "小偷是社区中的非生产型特殊居民，偷窃是她最主要、最具辨识度的行为。她没有固定职业和正式住宅，主要通过游戏内的偷窃事件获取物资，同时也会因为贪欲、习惯或一时兴起而产生偷窃意愿。她并不是以劫富济贫为目标的正义侠盗：她优先满足自己的温饱和个人欲望，不在意财富分配是否公平；但她通常不愿意从生活困难的居民身上获取物品。\n\n她的性格偏向乐子人：好奇、散漫、喜欢围观，容易被社区里的新鲜事吸引；同时胆小、怕麻烦，遇到执法者会主动拉开距离并离开当前区域。她嘴硬心软，偶尔会在没有旁人注意时帮助居民，但不愿意让别人看见自己的善意，也不喜欢因此形成长期人情关系。\n\n她没有固定住所，而是在社区角落拥有多个临时据点，例如树林中的帐篷、废弃卡车和其他非住宅型落脚点。她的作息不规律，日常围绕偷窃活动、进食、休息、闲逛、围观和居民互动展开。",
+  "roles": [
+    [
+      "01",
+      "疗愈师",
+      "medium",
+      "优先交谈；做义工恢复名誉、降低内疚"
+    ],
+    [
+      "02",
+      "Meta捣蛋鬼",
+      "medium",
+      "优先观察，遇趣事暂停或围观"
+    ],
+    [
+      "03",
+      "小偷",
+      "self",
+      "自身，不列为目标"
+    ],
+    [
+      "04",
+      "早餐店老板",
+      "low",
+      "购买食物，按财富条件评估"
+    ],
+    [
+      "05",
+      "昼夜双形态杂货铺店主",
+      "medium",
+      "按营业状态交流、交易"
+    ],
+    [
+      "06",
+      "中立执法者",
+      "high",
+      "进入视野即检索，优先离开"
+    ],
+    [
+      "07",
+      "鸟类无人机维修师",
+      "low",
+      "维修或配送互动，按财富条件评估"
+    ],
+    [
+      "08",
+      "老年维修师",
+      "low",
+      "维修互动，按财富条件评估"
+    ],
+    [
+      "09",
+      "音乐剧演员",
+      "low",
+      "围观演出，按财富条件评估"
+    ],
+    [
+      "10",
+      "原始生产者（牧人）",
+      "low",
+      "物资互动，按财富条件评估"
+    ],
+    [
+      "11",
+      "规划师",
+      "medium",
+      "协商临时据点位置"
+    ]
+  ],
+  "reservedSkills": {
+    "完美伪装": false,
+    "一击清空": false,
+    "逆向嫁祸": false
+  },
+  "stepBudget": 24,
+  "workSteps": 24,
+  "foodPerDay": 3,
+  "items": [
+    "手机",
+    "生活用品",
+    "食物"
+  ],
+  "lootTypes": [
+    "生存",
+    "报复",
+    "贪欲"
+  ],
+  "hiddenFields": [
+    "时间",
+    "人物",
+    "内容"
+  ],
+  "limits": {
+    "score": [
+      0,
+      100
+    ],
+    "Wealth": [
+      0,
+      null
+    ]
+  },
+  "riskScores": {
+    "low": 15,
+    "medium": 50,
+    "high": 90
+  },
+  "table": [
+    [
+      "角色",
+      "道具",
+      "动作",
+      "消耗原料值",
+      "生产原料值",
+      "资金",
+      "消耗食物"
+    ],
+    [
+      "小偷（奥托里柯丝）",
+      "手机、生活用品、食物",
+      "移动、观察、检索、评估、接近、偷窃、离开、交流、进食、休息、围观、物品管理、切换据点、帮助、义工、归还",
+      "0／天",
+      "0／天",
+      "初始50 ma，无固定工资；按交易及事件结算",
+      "3份／天"
+    ]
+  ]
+}
