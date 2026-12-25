@@ -48,12 +48,48 @@ class Tests(unittest.TestCase):
         self.agent.bases["树林"]["available"] = True
         self.assertEqual(self.agent.step()["行动地址"],"树林")
 
-    def test_emergency(self):
-        self.agent.step()
-        self.c["mock"]["events"] = [{"Urgency":90,"ObserverCount":2}]
-        r = self.agent.step()
-        self.assertEqual(r["记忆变化"]["中断"],"Sleeping")
-        self.assertFalse(r["记忆变化"]["匿名"])
+    def test_greeting(self):
+        a=self.agent
+        p=dict(id="1",role="居民",xy=[6,5],facing=[-1,0])
+        for expected in [True,False]:
+            mem={}
+            a.greet(p,[5,5],mem,"Moving")
+            self.assertEqual("招呼" in mem,expected)
+        a.step() # midnight
+        mem={}
+        a.greet(p,[5,5],mem,"Moving")
+        self.assertIn("招呼",mem)
+        for i,(pos,direction) in enumerate([([6,5],[1,0]),([7,5],[-1,0]),([4,5],[1,0])]):
+            mem={}
+            a.greet(dict(p,id=str(10+i),xy=pos,facing=direction),[5,5],mem,"Moving")
+            self.assertNotIn("招呼",mem)
+
+    def test_food_balance(self):
+        for offset in [44,18,46,95]:
+            c=config()
+            c["weather"]["offset"]=offset
+            a=Thief(c,Mock(c,42),42,0)
+            self.assertEqual((a.s["Wealth"],a.s["Inventory"]),(50,[]))
+            bought=food=0
+            for i in range(72):
+                cash=a.s["Wealth"]
+                row=a.step()
+                m=row["记忆变化"]
+                if "交易" in m:
+                    bought+=1
+                    self.assertEqual(m["资源"]["财富变化"],-12)
+                    food+=1
+                event=m.get("偷窃事件",{})
+                if event.get("来源")=="食物事件":
+                    self.assertLess(cash,12)
+                    self.assertEqual(food,0)
+                food+=event.get("食物变化",0)
+                if event and not event["成功"]:
+                    self.assertNotIn("资源",m)
+                if row["行动描述"]=="进食": food-=1
+                self.assertEqual(food,a.s["Inventory"].count("食物"))
+                if i%24==23:self.assertEqual(a.eaten,3)
+            self.assertGreaterEqual(bought,4)
 
     def test_resources(self):
         self.agent.s["Wealth"] = 0
@@ -121,12 +157,12 @@ class Tests(unittest.TestCase):
             else:
                 self.assertIn("偷窃事件",next_row["记忆变化"])
         self.assertEqual(choices.count("默默离开"),70)
-        self.assertEqual(choices.count("接近"),30)
+        self.assertEqual(choices.count("目标评估与潜行"),30)
 
     def test_no_floor(self):
         a=self.fixture("low",5,1)
         a.c["retrieval"]["minimumAverage"]=None
-        self.assertEqual(a.step()["行动描述"],"接近")
+        self.assertEqual(a.step()["行动描述"],"目标评估与潜行")
         self.assertEqual(a.step()["记忆变化"]["偷窃事件"]["财富变化"],1)
 
     def test_workday(self):
@@ -136,8 +172,10 @@ class Tests(unittest.TestCase):
         self.assertEqual([r["时步"] for r in rows if r["日任务完成"]],[23,47,71])
         for r in rows[23::24]:
             self.assertEqual(r["已消耗食物"],3)
-        self.assertEqual(rows[8]["当前属性"]["Reputation"],25)
-        self.assertEqual(rows[18]["当前属性"]["Reputation"],30)
+        for i,r in enumerate(rows):
+            if i and r["行动描述"] in ("做义工","偷窃"):
+                change=5 if r["行动描述"]=="做义工" else (-5 if r["记忆变化"]["偷窃事件"]["成功"] else 0)
+                self.assertEqual(r["当前属性"]["Reputation"],rows[i-1]["当前属性"]["Reputation"]+change)
 
     def test_absolute_priority(self):
         a=self.fixture("low",1,30)
@@ -158,3 +196,64 @@ class Tests(unittest.TestCase):
             if q and q["角色"]=="疗愈师":
                 self.assertEqual(row["行动描述"],"交流")
                 self.assertEqual(sum(abs(x-y) for x,y in zip(previous,q["位置"])),1)
+
+    def test_weather_boundary(self):
+        for sky,rate in [('晴天',70),('阴天',70),('多云',70),('雾气',85)]:
+            for win in [False,True]:
+                a=self.fixture("low",1,30)
+                a.c['weather']['types']=[sky]
+                a.s['Wealth']=120
+                a.outcomes.random=lambda:(rate+(-.5 if win else .5))/100
+                r=a.step()
+                event=r['记忆变化']['偷窃事件']
+                self.assertEqual(event['成功率'],rate)
+                self.assertEqual(len(r['赃物库存']),int(win))
+                self.assertEqual(r['变化']['Mood'],0 if win else -10)
+
+    def test_sky_and_stats(self):
+        rows=[self.agent.step() for _ in range(72)]
+        self.assertEqual(len(set(r['时段'] for r in rows)),4)
+        self.assertTrue(any('起雾' in r['行动原因'] for r in rows))
+        previous=self.c['initial']
+        for r in rows:
+            self.assertFalse(r['不可用据点'])
+            for k,v in r['变化'].items():
+                self.assertEqual(previous[k]+v,r['当前属性'][k])
+            previous=r['当前属性']
+
+    def test_food_price(self):
+        for money,action in [(11,"Stealing"),(12,"Shopping"),(50,"Shopping")]:
+            a=Thief(self.c,self.world,42,7)
+            a.s["Wealth"]=money
+            r=a.step()
+            self.assertEqual(r["当前属性"]["CurrentAction"],action)
+            self.assertEqual(a.s["Wealth"],money if money<12 else money-12)
+
+    def test_public_and_weather(self):
+        for offset in [44,18,46,95]:
+            c=config()
+            c["weather"]["offset"]=offset
+            agent=Thief(c,Mock(c,42),42,0)
+            for day in range(3):
+                rows=[agent.step() for _ in range(24)]
+                skies=[r["天气"] for r in rows]
+                self.assertLessEqual(sum(a!=b for a,b in zip(skies,skies[1:])),1)
+                for r in rows:
+                    public=r["社区公开记录"]
+                    self.assertEqual(set(public),{"人物","时间","内容"})
+                    self.assertEqual(public["人物"],c["identity"]["name"])
+                    self.assertNotRegex(public["内容"],"偷|潜行|得手|失败|检索|财富|据点|目标")
+                    if r["当前属性"]["CurrentAction"] in ("Eating","Anxious","Observing"):
+                        self.assertEqual(r["起始地图格"],r["地图格"])
+
+    def test_greet_priority(self):
+        for action in ("Moving","Watching","SeekingCare","Stealing","Approaching","Fleeing","Leaving"):
+            self.agent.met.clear()
+            mem={}
+            p=dict(id="x",role="居民",xy=[6,5],facing=[-1,0])
+            self.agent.greet(p,[5,5],mem,action)
+            self.assertEqual("招呼" in mem,action in ("Moving","Watching","SeekingCare"))
+        for _ in range(72):
+            row=self.agent.step()
+            if row["当前属性"]["CurrentAction"] in ("Approaching","Stealing"):
+                self.assertNotIn("招呼",row["记忆变化"])

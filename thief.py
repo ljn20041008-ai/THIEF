@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Protocol
 
 CONFIG = Path(__file__).with_name("thief_config.json")
-LABEL = dict(Volunteer="做义工",Fleeing="跑开",Approaching="接近",Leaving="默默离开",Sleeping="睡眠", Eating="进食", Resting="休息", Wandering="闲逛",
-             Observing="观察周围", Watching="围观", Stealing="偷窃",
-             Socializing="交流", Helping="临时帮助", Anxious="紧张，暂停活动",
-             Moving="移动", ChangingShelter="切换据点", Entertaining="娱乐",
+LABEL = dict(Volunteer="做义工",Fleeing="跑开",Approaching="目标评估与潜行",Leaving="默默离开",Sleeping="睡眠", Eating="进食", Resting="休息", Wandering="闲逛",
+             Observing="观察周围", Watching="看乐子", Stealing="偷窃",
+             Socializing="交流", Anxious="紧张，暂停活动",
+             Moving="赶路", ChangingShelter="切换据点", Entertaining="娱乐",
              Shopping="购买食物", SeekingCare="寻求医疗帮助")
 SENSE = ("RiskPerception", "EventAttraction", "OthersNeed", "Urgency", "ObserverCount")
 
@@ -50,7 +50,7 @@ class Mock:
             x,y = tile(self.c,xy)
             sign = 1 if x <= 16 else -1
             code,_,risk,_ = next((r for r in self.c["roles"] if r[1]==role),("",role,risk,""))
-            person = dict(code=code,id=f"npc-{tick}",role=role,risk=risk,xy=[x+sign*gap,y])
+            person = dict(resident=code or role,facing=[-sign,0],code=code,id=f"npc-{tick}",role=role,risk=risk,xy=[x+sign*gap,y])
             self.people[person["id"]] = (person,balance)
             event = dict(person=person)
         elif f"npc-{tick-1}" in self.people and self.people[f"npc-{tick-1}"][0]["risk"]=="low":
@@ -67,6 +67,8 @@ class Mock:
 
     def resolve(self, tick, action, event, wealth):
         m = self.m
+        if action=="Stealing" and event.get("foodRequest"):
+            return dict(Inventory=["食物"]*min(event["foodRequest"],m["foodGain"]))
         if action == "Shopping":
             n = min(m["batch"], wealth // m["price"])
             return dict(Wealth=-n*m["price"], Inventory=["食物"]*n)
@@ -97,6 +99,10 @@ class Thief:
     def __init__(self, c, world: Community, seed, hour=None):
         self.c, self.world, self.rng = c, world, random.Random(seed)
         self.s = {**c["initial"], "Inventory":list(c["initial"]["Inventory"])}
+        self.weather_rng=random.Random(seed+c["weather"]["offset"])
+        self.outcomes=random.Random(f"{seed}:theft")
+        self.weather=None
+        self.fog_move=False
         check(self.s)
         check(c["traits"])
         self.bases = {k:v.copy() for k,v in c["shelters"].items()}
@@ -108,6 +114,8 @@ class Thief:
         self.plan = ""
         self.work_progress = 0
         self.eaten = 0
+        self.facing=[1,0]
+        self.met=set()
         self.loot = []
         self.target = None
         self.finished = set()
@@ -179,6 +187,15 @@ class Thief:
                 self.destination = [edge,y]
         return action
 
+    def greet(self,p,here,mem,action):
+        if not p: return
+        dx,dy=[a-b for a,b in zip(p["xy"],here)]
+        if abs(dx)+abs(dy)!=1: return
+        key=p.get("resident") or p["id"]
+        if action in self.c["greetingActions"] and key not in self.met and self.facing==[dx,dy] and p.get("facing")==[-dx,-dy]:
+            mem["招呼"]={"居民":key,"角色":p["role"],"位置":p["xy"],"方向":self.facing,"地点":here}
+        self.met.add(key)
+
     def choose(self, e, places, price, hour):
         s, p, h = self.s, self.c["traits"], self.c["threshold"]
         if self.base not in self.open and self.open:
@@ -189,21 +206,24 @@ class Thief:
             return "Anxious", "风险超过承受范围"
         if e.get("volunteer"):
             return "Volunteer","在疗愈师处扫地，恢复名誉"
-        if self.eaten < self.c["foodPerDay"] and (self.eaten<sum(hour>=m for m in self.c["mock"]["meals"]) or s["Hunger"] >= h["Hunger"]):
+        m=self.c["mock"]
+        if self.eaten < self.c["foodPerDay"]:
+            due=m["meals"][self.eaten]
+            hungry=s["Hunger"]>=h["Hunger"]
             if "食物" in s["Inventory"]:
-                return "Eating", "进食补给"
-            if "商店" in places and s["Wealth"] >= price:
-                return "Shopping", "缺少食物"
+                if hour>=due or hungry:
+                    return "Eating","进食补给"
+            elif hour>=due-m["lead"] or hungry:
+                if s["Wealth"]>=price:
+                    if "商店" in places:
+                        return "Shopping",f"余额{s['Wealth']} Nacaa币，买一份{price} Nacaa币的食物"
+                else:
+                    e.update(foodRequest=self.c["foodPerDay"]-self.eaten,id="食物事件")
+                    return "Stealing",f"背包没有食物，余额{s['Wealth']} Nacaa币不足{price} Nacaa币，尝试获取食物"
         if s["Energy"] <= h["Energy"]:
             return ("Sleeping" if self.open else "Resting"), "精力不足"
-        if s["Urgency"] >= h["Urgency"]:
-            return "Helping", "紧急求助"
         if self.t < self.end and self.action in ("Sleeping","Resting"):
             return None
-        known = e.get("id") and any(m.get("帮助")==e["id"] for m in self.memory)
-        if s["OthersNeed"] >= h["OthersNeed"] and not s["ObserverCount"]:
-            if self.chance(p["Generosity"] + s["Guilt"] + (self.c["repeatBonus"] if known else 0)):
-                return "Helping", "熟悉的求助者" if known else "无人旁观，顺手帮忙"
         if e.get("resource") == "充足" and (s["Wealth"] <= h["Wealth"] or self.chance(p["Greed"])):
             return "Stealing", "财富不足" if s["Wealth"] <= h["Wealth"] else "额外收益"
         if s["EventAttraction"] >= h["EventAttraction"] and self.chance(p["Curiosity"]):
@@ -215,8 +235,9 @@ class Thief:
             return "Sleeping", "夜间困倦"
         if self.plan and self.chance(100-p["ScheduleDeviation"]):
             a, self.plan = self.plan, ""
-            if a != "Shopping" or ("商店" in places and s["Wealth"] >= price):
-                return a, "沿用前日意向"
+            return a, "沿用前日意向"
+        if s["Mood"] <= h["lowMood"]:
+            return "Entertaining","心情低落，找点乐子"
         weights = self.c["leisure"].copy()
         if len(self.open) < 2:
             weights.pop("ChangingShelter", None)
@@ -227,9 +248,23 @@ class Thief:
         _, hour = divmod(self.hour+t, 24)
         if hour==0:
             self.eaten=0
+            self.met.clear()
+        climate=c["weather"]
+        if t==0 or hour==0:
+            self.first_sky=self.weather_rng.choice(climate["types"])
+            options=[v for v in climate["types"] if v!=self.first_sky]
+            self.change_hour=self.weather_rng.randint(*climate["changeWindow"])
+            self.later_sky=(self.weather_rng.choice(options) if options and
+                            self.weather_rng.randrange(100)<climate["changeChance"] else self.first_sky)
+        sky=self.first_sky if hour<self.change_hour else self.later_sky
+        if sky!=self.weather:
+            self.fog_move=sky=="雾气"
+        self.weather=sky
+        phase="白天" if 6<=hour<11 or 14<=hour<17 else "中午" if 11<=hour<14 else "傍晚" if 17<=hour<20 else "黑夜"
+        prior={k:s[k] for k in ("Energy","Hunger","Mood","Health","Reputation","Guilt","Wealth","Anxiety")}
         origin = tile(c,self.xy)
         view = self.world.sense(t, self.xy, c["vision"], c["attention"])
-        e, places = view["event"], view["places"]
+        e, places = dict(view["event"]), view["places"]
         self.open = [k for k,b in self.bases.items() if b["available"] and k not in view["closed"]]
         s.update({k:e.get(k,0) for k in SENSE})
         check(s)
@@ -251,6 +286,9 @@ class Thief:
             choice = self.encounter(p,view,mem)
         if not choice:
             choice = self.choose(e, places, view["price"], hour)
+        if self.fog_move and not p and len(self.open)>1 and choice and choice[0] in ("Wandering","Observing","Entertaining","ChangingShelter","Resting","Socializing"):
+            choice="ChangingShelter","起雾了，换个临时据点"
+            self.fog_move=False
         self.target = p["id"] if p and choice and choice[0]=="Approaching" else None
         if choice:
             a, reason = choice
@@ -278,7 +316,9 @@ class Thief:
             elif a in ("Eating","Anxious") and self.base and self.xy == self.bases[self.base]["xy"]:
                 dest = self.base
             self.addr = dest
-            if a=="Socializing" and p and p["risk"]=="medium" and mem.get("检索",{}).get("可检索"):
+            if a in ("Eating","Anxious","Observing"):
+                self.addr=next((n for n,b in self.bases.items() if b["xy"]==self.xy and n in self.open),next((n for n,pos in places.items() if pos==self.xy),"街边"))
+            elif a=="Socializing" and p and p["risk"]=="medium" and mem.get("检索",{}).get("可检索"):
                 self.xy = self.destination
             elif "检索" in mem and a in ("Approaching","Leaving","Fleeing","Stealing"):
                 self.xy = self.destination
@@ -291,32 +331,46 @@ class Thief:
             self.xy = self.rng.choice([pt for pt in view["walk"] if pt != self.xy] or [self.xy])
         if not self.start <= t < self.end or (self.addr in self.bases and self.addr not in self.open):
             raise RuntimeError("行动时段或据点无效")
+        self.greet(p,origin,mem,a)
+        end=tile(c,self.xy)
+        if a=="Shopping":
+            p=dict(id="早餐店老板",resident=next(r[0] for r in c["roles"] if r[1]=="早餐店老板"),role="早餐店老板",xy=[end[0]+1,end[1]],facing=[-1,0])
+            mem["交易"]="早餐店老板"
+        if p and (a in ("Shopping","Approaching","Socializing","Stealing")):
+            diff=[x-y for x,y in zip(p["xy"],end)]
+            if sum(map(abs,diff))==1:
+                self.facing=diff
+                self.greet(p,end,mem,a)
+        elif end!=origin:
+            i=int(end[0]==origin[0])
+            self.facing=[0,0]
+            self.facing[i]=1 if end[i]>origin[i] else -1
+            self.greet(p,end,mem,a)
         before = s["Wealth"], list(s["Inventory"])
         if t == self.start:
             if a == "Eating":
                 self.eaten+=1
                 s["Inventory"].remove("食物")
-            if a in ("Shopping","SeekingCare","Stealing","Helping","Watching"):
-                delta = self.world.resolve(t,a,e,s["Wealth"])
+            if a in ("Shopping","SeekingCare","Stealing","Watching"):
+                rate=min(100,climate["success"]+(climate["fogBonus"] if self.weather=="雾气" else 0))
+                passed=a!="Stealing" or self.outcomes.random()*100<rate
+                delta = self.world.resolve(t,a,e,s["Wealth"]) if passed else {}
                 s["Inventory"].extend(delta.get("Inventory",[]))
                 s["Wealth"] += delta.get("Wealth",0)
                 s["Health"] += delta.get("Health",0)
             if a == "Stealing":
-                mem["偷窃事件"] = dict(来源=e.get("id",e.get("person",{}).get("id")), 财富变化=s["Wealth"]-before[0],
-                                    结果="偷窃成功" if s["Wealth"]>before[0] else "未获得资源")
-                if s["Wealth"]>before[0]:
-                    kind="生存" if s["Hunger"]>=c["threshold"]["Hunger"] else "报复" if e.get("revenge") else "贪欲"
-                    self.loot.append(dict(编号=f"loot-{t}",来源=mem["偷窃事件"]["来源"],物品="数字货币",类别=kind,金额=s["Wealth"]-before[0],时步=t))
+                food=delta.get("Inventory",[]).count("食物")
+                won=bool(food or s["Wealth"]>before[0])
+                mem["偷窃事件"] = dict(食物变化=food,成功=won,成功率=rate,来源=e.get("id",e.get("person",{}).get("id")), 财富变化=s["Wealth"]-before[0],
+                                    结果="偷窃成功" if won else "偷窃失败")
+                if won:
+                    kind="生存" if food or s["Hunger"]>=c["threshold"]["Hunger"] else "报复" if e.get("revenge") else "贪欲"
+                    self.loot.append(dict(编号=f"loot-{t}",来源=mem["偷窃事件"]["来源"],物品="食物" if food else "Nacaa币",数量=food,类别=kind,金额=s["Wealth"]-before[0],时步=t))
                     mem["偷窃事件"]["类别"]=kind
                     mem["偷窃事件"]["隐藏字段"]=c["hiddenFields"] if self.chance(s["Concealment"]) else []
-            if a == "Helping":
-                mem["帮助"] = e.get("id","匿名")
-                mem["匿名"] = not s["ObserverCount"]
-                if s["ObserverCount"] and self.chance(max(c["traits"]["ImageDefense"],c["traits"]["Embarrassment"])):
-                    mem["对白"] = "我可不是在帮你，只是刚好路过，顺手而已。"
             if a == "Watching" and self.chance(c["involvement"]):
                 mem["卷入"] = True
-        for changes in (c["hourly"], {} if a=="Stealing" and before[0]==s["Wealth"] else c["effects"].get(a,{})):
+        for changes in (c["hourly"], c["effects"]["TheftFailed"] if a=="Stealing" and not mem.get("偷窃事件",{}).get("成功") else c["effects"].get(a,{})):
             for k,v in changes.items():
                 if k == "Energy" and v > 0:
                     v = round(v * (self.bases[self.base]["efficiency"] if self.base else c["publicRest"]))
@@ -327,7 +381,7 @@ class Thief:
         if before != (s["Wealth"],s["Inventory"]):
             mem["资源"] = {"财富变化":s["Wealth"]-before[0],"库存":list(s["Inventory"])}
         if hour == 23:
-            self.plan = ("Shopping" if "食物" not in s["Inventory"] else
+            self.plan = (
                          "Resting" if s["Energy"] < c["threshold"]["sleepBelow"] else "Wandering")
             mem["次日意向"] = self.plan
         mem["行动"] = a
@@ -340,10 +394,19 @@ class Thief:
         def stamp(i):
             d,h = divmod(self.hour+i,24)
             return f"第{d+1}日 {h:02}:00"
-        public = {"时间":stamp(t),"人物":c["identity"]["name"],"内容":LABEL[a]}
-        for field in mem.get("偷窃事件",{}).get("隐藏字段",[]):
-            public.pop(field,None)
-        return dict(起始地图格=origin,社区公开记录=public,时步=t,日任务完成=complete,任务已用步数=c["workSteps"] if complete else self.work_progress,日任务步数=c["workSteps"],已消耗食物=self.eaten,当日进度=hour+1,赃物库存=list(self.loot),地图格=tile(c,self.xy),不可用据点=[n for n in self.bases if n not in self.open],当前时间=stamp(t),坐标=self.xy,行动地址=self.addr,行动描述=LABEL[a],
+        # Only deliberately public phrases can cross the community interface.
+        phrase={
+            "Sleeping":"正在睡觉","Wandering":"正慢悠悠地逛着社区",
+            "Moving":"正在赶路","Eating":"正在吃东西","Resting":"正在休息",
+            "Watching":"停下来看热闹","Shopping":"正在买食物",
+            "Volunteer":"正在打扫卫生","Socializing":"正在和人聊天",
+            "SeekingCare":"正在看医生","Entertaining":"正在找乐子",
+            "Observing":"正四处张望","Fleeing":"匆匆跑过街角"
+        }.get(a,"正在社区里活动")
+        if a=="Shopping" and prior["Hunger"]>=c["threshold"]["Hunger"]:
+            phrase="肚子饿了，正在买食物"
+        public={"时间":stamp(t),"人物":c["identity"]["name"],"内容":phrase}
+        return dict(天气=self.weather,时段=phase,变化={k:s[k]-v for k,v in prior.items()},起始地图格=origin,社区公开记录=public,时步=t,日任务完成=complete,任务已用步数=c["workSteps"] if complete else self.work_progress,日任务步数=c["workSteps"],已消耗食物=self.eaten,当日进度=hour+1,赃物库存=list(self.loot),地图格=tile(c,self.xy),不可用据点=[n for n in self.bases if n not in self.open],当前时间=stamp(t),坐标=self.xy,行动地址=self.addr,行动描述=LABEL[a],
                     行动开始时间=stamp(self.start),计划持续小时=self.end-self.start,
                     已执行小时=t-self.start+1,当前属性={**s,"Inventory":list(s["Inventory"]),
                     "CurrentShelter":self.base,"CurrentAction":a},行动原因=self.reason,记忆变化=mem)

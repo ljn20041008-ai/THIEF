@@ -16,47 +16,171 @@ dialog::backdrop{background:#091915a8}dialog button{color:white;float:right;posi
 #meet button{font-size:14px;padding:4px 8px;margin:2px}#events button{padding:3px 9px;background:#543e2b;color:#ffda88}
 @media(max-width:850px){section{display:block}#info{margin-top:18px}#hero{width:10%}}
 @media(min-width:851px) and (max-height:810px){main{max-width:1150px}section{grid-template-columns:1.8fr 1fr}#note{font-size:14px}#info{padding:10px}}
-#show{width: min(95%,820px)}#choices{max-height:28dvh;overflow:auto;display:flex;gap:6px;flex-wrap:wrap}#choices button{position:static;float:none;font-size:14px;padding:6px 11px}#choices .on{color:#17251c}#stage{background:#98c46e;border:4px solid #644b31;margin:12px auto;width:min(268px,60vw,39dvh)}#caption{text-align:center;font-weight:bold;margin:10px}#openShow{background:#ffcf78;color:#352918;font-weight:bold}
+#show{width: min(95%,820px)}#choices{max-height:34dvh;overflow:auto;display:flex;gap:6px;flex-wrap:wrap}#choices button{position:static;float:none;font-size:14px;padding:6px 11px}#choices .on{color:#17251c}#stage{background:#98c46e;border:4px solid #644b31;margin:12px auto;width:min(268px,60vw,39dvh)}#caption{text-align:center;font-weight:bold;margin:10px}#openShow{background:#ffcf78;color:#352918;font-weight:bold}
 #packOpen{color:#ffda92;border-color:#926132}#pack{width:min(92%,510px);background:#fff1cf}#packCanvas{width:150px;margin:auto;image-rendering:pixelated;background:#a9ca82;border:3px solid #593f31}#listBag button{position:static;float:none;display:block;width:100%;padding:10px;margin:8px 0}#badge{position:absolute;bottom:150%;left:50%;transform:translateX(-50%);font-weight:bold;font-size:clamp(11px,1.2vw,17px);color:#4e3013;background:#ffdb69;border:2px solid #573e27;padding:3px 8px;white-space:nowrap;border-radius:6px;pointer-events:none}#badge[hidden]{display:none}#pack h2{font-size:24px}#pack small{color:#745434}#events button{margin:3px}#events button:first-child{border:2px solid #edc35c}
+#board{display:flex;align-items:center;background:radial-gradient(#2c4143 1px,transparent 1px) 0 0/5px 5px,#08191d;border:1px solid #39605d;box-shadow:inset 0 0 16px #030b10;border-radius:10px;overflow:hidden;margin-bottom:12px}
+#board strong{flex:none;padding:11px 17px;color:#ffd378;text-shadow:0 0 9px #eead47;background:#172729;border-right:1px solid #427a70}
+#track{overflow:hidden;flex:1;white-space:nowrap}
+#ticker{display:flex;width:max-content;color:#91ffe1;text-shadow:0 0 10px #19ffaa;font:bold 19px monospace;letter-spacing:2px;animation:roll 15s linear infinite}
+#ticker span{padding-right:68px}
+@keyframes roll{to{transform:translateX(-25%)}}
+@media(prefers-reduced-motion:reduce){#ticker{animation:none}}
+#kit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 0;background:#11211f;border:1px solid #3e5850;border-radius:12px;padding:9px}
+#kit span{padding:6px 12px;background:#253934;border-radius:7px;color:#e7f1da}
+#kit button{margin-left:auto}#cash{color:#ffdb85!important}
+#play{background:#b5eeab;color:#12332c;font-weight:bold}
+#controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0 15px}
+#controls button{font-size:15px;padding:7px 12px}
+#controls #time{margin-right:auto;font:700 18px system-ui}
+#notice:empty{display:none}#info{min-width:0}
+#meet button{background:#263a37;border:1px solid #456259;padding:8px}
+#meet button[data-risk=high]{color:#ffac8f}#meet button[data-risk=low]{color:#a9edbb}
+@media(max-width:600px){#kit span{padding:4px;font-size:14px}#kit{gap:6px}#controls #time{width:100%}#board strong{font-size:13px;padding:10px}#ticker{font-size:16px}h1{font-size:23px}}
+#journal{background:#fff3d7;padding:clamp(14px,4vw,32px)}
+#journal small{color:#805631}#journal h2{font-size:24px;margin:12px 0}
+#days,#moments{display:flex;flex-wrap:wrap;gap:6px}
+#journal button{position:static;float:none;font-size:14px;padding:6px 10px}
+#journal>button:first-child{float:right}
+#days .current,#exportBook{color:#fff7d5;background:#994829}
+#entry{white-space:pre-line;line-height:32px;background:repeating-linear-gradient(transparent 0 31px,#92682930 31px 32px);padding-left:12px;border-left:2px solid #ce976e}
+#balance{color:#406450;font-weight:bold;margin:16px 0}
+#exportBook{margin-top:14px}
+#kit #packOpen{margin-left:0}
+#bubble[hidden]{display:none}
+#replays{display:flex;gap:10px;margin-top:10px}
+#replays button{flex:1;padding:8px}
+#winReplay{color:#ffdf89;border-color:#a98542}
+#failReplay{color:#ffb4a0;border-color:#ab665b}
+#actionLabel{position:absolute;top:94%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:1px 6px;border-radius:5px;background:#102924ed;color:#fffadf;font:600 clamp(10px,1vw,13px)/1.4 system-ui;pointer-events:none}
+.tag.nearby{margin-top:21px}
+#feedback{position:absolute;z-index:12;pointer-events:none;white-space:nowrap;font:bold clamp(12px,1.15vw,16px)/1.45 system-ui;opacity:0}
+#feedback span{display:block;width:fit-content;border-radius:5px;padding:0 6px;background:#102724e8;color:#abffbd;margin:2px}
+#feedback .loss{color:#ffb492}
 </style>
-<main><header><div><small>THIEF　 /　单角色模拟</small><h1>奥托里柯丝的社区日记</h1></div><div><strong>小偷</strong>　好奇 · 怕麻烦 · 嘴硬心软<br><small>单角色实验　/　72 小时　/　种子 42</small></div></header>
+<main><div id=board><strong>◉ 社区广播</strong><div id=track><div id=ticker aria-hidden=true></div></div></div>
+<header><h1>奥托里柯丝的社区日记</h1><small>单人模拟　/　72 小时</small></header>
 <dialog id=show><button onclick="$('show').close()">关闭 ×</button><h2>动作预览</h2><canvas id=stage width=52 height=52></canvas><div id=caption></div><div id=choices></div></dialog>
 <dialog id=pack><button onclick="$('pack').close()">关闭 ×</button><h2>小偷背包</h2><canvas id=packCanvas width=52 height=52></canvas><div id=listBag></div></dialog>
-<nav><button id=packOpen onclick="openPack()">🎒 小偷背包</button><button id=openShow onclick="openShowcase()">动作预览</button><div id=time></div><button onclick="jumpAction('Volunteer')">🧹 清扫</button><button onclick="jumpAction('Stealing')">✨ 得手回放</button><div id=cases><button>原始记录</button> <button>关闭当前据点</button> <button>求助 89</button> <button>求助 90</button></div></nav>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0">
-<button id=fast onclick="fast()">⏩ 快进 1×</button><button onclick="jumpAction('Wandering')">👣 闲逛</button>
-<button id=shot onclick="shot()">截屏 PNG</button><button id=record onclick="record()">● 录屏</button>
-<small id=notice role=status>仅保存游戏地图与时间栏</small></div>
-<section><div id=scene><canvas id=land width=512 height=320></canvas><div id=tags></div><button id=hero onclick="profile()" aria-label="查看小偷档案"><span id=badge hidden></span><span id=bubble></span><canvas id=sprite width=44 height=44></canvas></button></div>
+<div id=controls><div id=time></div><button onclick="go(t-1)" aria-label="上一小时">←</button><button id=play onclick="play()">▶ 播放</button><button onclick="go(t+1)" aria-label="下一小时">→</button><button id=fast onclick="fast()">⏩ 快进 1×</button>
+<button id=openShow onclick="openShowcase()">动作预览</button><button id=shot onclick="shot()">截屏</button><button id=record onclick="record()">● 录屏</button><small id=notice role=status></small></div>
+<section><div style="min-width:0"><div id=scene><canvas id=land width=512 height=320></canvas><canvas id=fog width=512 height=320 style="position:absolute;inset:0;z-index:10;pointer-events:none"></canvas><div id=tags></div><div id=feedback></div><button id=hero onclick="profile()" aria-label="查看小偷档案"><span id=badge hidden></span><span id=bubble></span><canvas id=sprite width=44 height=44></canvas><span id=actionLabel></span></button></div>
+<div id=kit><span id=cash></span><span id=food></span><span id=meals></span><button id=bookOpen onclick="showDiary()">📔 日记</button><button id=packOpen onclick="openPack()">🎒 背包 ↗</button></div>
+<div id=replays><button id=winReplay onclick="replayOutcome(true)">✨ 偷窃成功回放</button><button id=failReplay onclick="replayOutcome(false)">❗ 偷窃失败回放</button></div></div>
+<dialog id=journal><button onclick="$('journal').close()">关闭 ×</button>
+<small>私人手记　/　不在社区广播中显示</small><h2>奥托里柯丝的日记</h2>
+<div id=days></div><h3 id=weatherLine></h3><div id=entry></div><p id=balance></p>
+<div id=moments></div><button id=exportBook onclick="exportDiary()">导出已写日记 ↓</button></dialog>
 <dialog id=card><button onclick="$('card').close()">关闭 ×</button><div id=sheet></div></dialog>
 <article id=info></article></section>
-<aside><div class=line><div><button onclick="go(1)">回到实验起点</button> <button onclick="go(t-1)">←</button> <button id=play onclick="play()">▶ 播放原记录</button> <button onclick="go(t+1)">→</button></div><small>金色为偷窃 · 每行一天 · 点击任意小时做对照　 <em>绿 休息</em>　蓝 活动　橙 帮助　紫 紧张</small></div><div id=rail></div></aside>
-<div id=meet>🔎 相遇记录　</div><button onclick="downloadConfig()">导出角色参数</button><div id=events>🪙 偷窃记录　</div><details><summary>查看实验方法与 100 组配对结果</summary><p id=stats></p>每个种子先运行一小时，再复制相同的角色、环境和随机数状态。两组都设置需求 95、旁观 2 人，仅改变紧急度。结果检验预设规则的执行情况，不能推断真实人类行为。其他时刻可能优先进食、休息或换据点。</details>
+<aside><div class=line><strong>三日时间线</strong><small>每行一天 · 点击格子回看　绿 休息　蓝 活动　橙 进食　金 资源事件</small></div><div id=rail></div></aside>
+<details><summary>相遇与风险判断 · 模拟居民</summary><p>仅用于单人测试。风险由居民数据指定，超出检索范围时无法读取财富。选择一次相遇查看当时的判断。</p><div id=meet></div></details>
+<details><summary>个人事件记录</summary><div id=events></div></details>
+<details><summary>回放设置与数据</summary><button onclick="changeSky()">换组天气</button> <button onclick="downloadConfig()">导出角色参数</button></details>
+<details><summary>精力、饥饿和心情怎么算？</summary><p>三项均限制在 0–100。判断用步开始时的数值，面板显示结算后数值。</p>
+<p>精力每步 −6，睡眠额外恢复 26 × 据点效率，休息恢复 19 × 效率，取最近整数。≤25 时优先回去睡觉。饥饿每步 +4，进食额外 −32。达到 70 或到了饭点就找吃的，每日最多 3 次。</p>
+<p>心情在紧张时 −4，交流 +3，看乐子 +6，娱乐 +8，偷窃失败 −10。低于 60 时可能低头，≤55 时空闲会优先娱乐。紧急事件及基本需求可优先。</p></details>
 <details><summary>查看所选时步的原始 JSON 日志</summary><pre id=raw></pre></details>
-<footer>Python Agent 离线回放 · 干预仅作用于所选一小时，结果已预生成，不影响后续原记录。<span>← → 切换小时</span></footer></main>
+<footer>Python Agent 离线回放 · 模拟居民用于测试相遇与检索，公告使用社区公开记录。<span>← → 切换小时</span></footer></main>
 <script>
-const [rows,counts,cfg,bio]=DATA_HERE;
+const [runs,cfg,bio]=DATA_HERE;
+let rows=runs[cfg.weather.offset]
+function changeSky(){
+ const keys=Object.keys(runs).filter(v=>Number(v)!==cfg.weather.offset)
+ cfg.weather.offset=Number(keys[Math.floor(Math.random()*keys.length)])
+ rows=runs[cfg.weather.offset]
+ rebuild();go(0)
+ $('notice').textContent='已切换三天记录 · 天气种子 '+(42+cfg.weather.offset)
+}
 const $=id=>document.getElementById(id)
-let t=1,k=0,timer;
+let t=0,k=0,timer,stopAt=-1;
+function replayOutcome(win){
+ const matches=([r])=>r.记忆变化.偷窃事件?.成功===win
+ let i=rows.findIndex((pair,j)=>matches(pair)&&rows[j-1]?.[0].当前属性.CurrentAction==='Approaching')
+ if(i<0)i=rows.findIndex(matches)
+ if(i>=0)replayIndex(i)
+ else $('notice').textContent='本轮没有对应事件'
+}
+function replayIndex(i){
+ go(i>0&&rows[i-1][0].当前属性.CurrentAction==='Approaching'?i-1:i)
+ play();stopAt=i
+}
 PIXEL_JS
 const personIcon=q=>({'中立执法者':'👮','疗愈师':'🩺','Meta捣蛋鬼':'👽','早餐店老板':'🧑‍🍳','音乐剧演员':'🎭','老年维修师':'🧰'}[q.角色]||'🧑‍🌾')
-const icons={Volunteer:'🧹',Idle:'🍃',Slow:'👣',Success:'✨',Loot:'🎒',Fleeing:"💨",Leaving:"👣",Approaching:"🔎",Sleeping:'💤',Resting:'🍃',Eating:'🍞',Wandering:'👣',Observing:'👀',Watching:'🎵',Stealing:'🤏',Helping:'🤝',Socializing:'💬',Moving:'🚶',ChangingShelter:'🎒',Anxious:'😰',Shopping:'🛒',SeekingCare:'🩹',Entertaining:'🎶'}
+const icons={FogRun:'🌫️',Volunteer:'🧹',Idle:'🍃',Slow:'👣',Success:'✨',Loot:'🎒',Fleeing:"💨",Leaving:"👣",Approaching:"🔎",Sleeping:'💤',Resting:'🍃',Eating:'🍞',Wandering:'👣',Observing:'👀',Watching:'🎵',Stealing:'🤏',Greet:'👋',Socializing:'💬',Moving:'🚶',ChangingShelter:'🎒',Anxious:'😰',Shopping:'🛒',SeekingCare:'🩹',Entertaining:'🎶'}
 const labels={...Object.fromEntries(Object.entries(cfg.shelters).map(([n,b])=>[n,b.xy])),商店:cfg.mock.shop,医疗设施:cfg.mock.clinic,公共区域:cfg.mock.public}
-function jumpAction(a){
- const i=rows.findIndex(pair=>pair[k].当前属性.CurrentAction===a&&(a!=='Stealing'||pair[k].记忆变化.偷窃事件?.财富变化>0))
- if(i>=0)go(i)
- else{stop();$('show').showModal();selectMotion(a)}
-}
 let packFrame
+function reward(v){return v.食物变化||v.数量?'🍞 食物 +'+(v.食物变化||v.数量):'🪙 Nacaa币 +'+(v.财富变化??v.金额)}
+// Private diary. Read only the part of this run already reached by the playhead.
+function diaryPage(day){
+ const start=day*24, log=rows.slice(start,Math.min(t+1,start+24)).map(([r])=>r)
+ if(!log.length)return null
+ const last=log.at(-1),s=last.当前属性,done=log.length===24
+ const weather=Array.from(new Set(log.map(r=>r.天气))).join(' → ')
+ const count=a=>log.filter(r=>r.当前属性.CurrentAction===a).length
+ const spent=log.reduce((total,r)=>total+Math.max(0,-(r.记忆变化.资源?.财富变化||0)),0)
+ const events=log.filter(r=>r.记忆变化.偷窃事件)
+ const misses=events.filter(r=>!r.记忆变化.偷窃事件.成功)
+ const greetings=log.filter(r=>r.记忆变化.招呼).map(r=>r.记忆变化.招呼.角色)
+ const lines=[]
+ if(count('Sleeping'))lines.push('今天睡了'+count('Sleeping')+'个小时。'+(count('Sleeping')>=8?'醒来还想再赖一会儿。':''))
+ if(count('Wandering'))lines.push('沿着小路慢慢走，走几步就忍不住停下来东张西望。')
+ if(greetings.length)lines.push('碰见'+greetings.join('、')+'，我都挥手打了招呼。')
+ if(count('Volunteer'))lines.push('今天去做义工了。扫把挥来挥去，手都要酸了。')
+ if(last.已消耗食物||spent)lines.push('吃了'+last.已消耗食物+'份食物。'+(spent?'今天花了'+spent+' '+cfg.currency+'。':''))
+ if(events.length){
+  const wins=events.length-misses.length
+  if(wins)lines.push('有'+wins+'次得手了。这一行可别给别人看。')
+  if(misses.length)lines.push('失手了'+misses.length+'次。我愣在那儿，只好挠挠头……好尴尬。')
+ }
+ if(log.some(r=>r.记忆变化.据点))lines.push('我换了个落脚的地方，现在选的是'+s.CurrentShelter+'。')
+ if(!lines.length)lines.push('先记一下，今天是'+last.天气+'。')
+ if(s.Wealth<cfg.mock.price&&!s.Inventory.includes('食物'))lines.push('连一份吃的都买不起了。下一顿怎么办呢？')
+ else if(done)lines.push('今天就写到这儿。把本子收进背包里。')
+ const title='第 '+(day+1)+' 天　'+weather
+ const status=done?'已写完':'写到 '+last.当前时间.split(' ').at(-1)
+ const stats='余额 '+s.Wealth+' '+cfg.currency+'　｜　心情 '+s.Mood+'　｜　背包食物 '+s.Inventory.filter(x=>x==='食物').length+' 份'
+ return {title,status,stats,lines,misses,text:[title,status,...lines,stats].join('\n')}
+}
+function showDiary(day=Math.floor(t/24)){
+ stop()
+ const book=$('journal'), page=diaryPage(day)
+ if(!page)return
+ const tabs=$('days')
+ tabs.replaceChildren()
+ for(let i=0;i<=Math.floor(t/24);i++){
+  const tab=document.createElement('button')
+  tab.textContent='第 '+(i+1)+' 天';tab.onclick=()=>showDiary(i)
+  tab.className=day===i?'current':'';tabs.append(tab)
+ }
+ $('entry').textContent=page.lines.join('\n')
+ $('weatherLine').textContent=page.title+'　·　'+page.status
+ $('balance').textContent=page.stats
+ $('moments').replaceChildren()
+ for(const r of page.misses){
+  const btn=document.createElement('button')
+  btn.textContent='↻ '+r.当前时间.split(' ').at(-1)+' 失手回放'
+  btn.onclick=()=>{book.close();replayIndex(r.时步)}
+  $('moments').append(btn)
+ }
+ if(!book.open)book.showModal()
+ book.scrollTop=0
+}
+function exportDiary(){
+ const pages=Array.from({length:Math.floor(t/24)+1},(_,d)=>diaryPage(d).text)
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+cfg.identity.name+'的私人日记\n\n'+pages.join('\n\n')],{type:'text/plain;charset=utf-8'}))
+ a.download=cfg.identity.name+'的私人日记.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+
 function openPack(){
  stop()
  const row=rows[t][k],loot=row.赃物库存
- $('listBag').innerHTML='<h3>'+row.当前时间+' · 战利品 '+loot.length+' 笔</h3><p>累计所得 '+loot.reduce((sum,v)=>sum+v.金额,0)+' ma　当前余额 '+row.当前属性.Wealth+' ma</p><small>所得已计入余额。点击记录可回看得手时刻。</small>'
- if(!loot.length)$('listBag').innerHTML+='<p>这时背包还是空的。</p>'
+ $('listBag').innerHTML='<h3>🪙 '+row.当前属性.Wealth+' Nacaa币　🍞 食物 × '+row.当前属性.Inventory.filter(v=>v==='食物').length+'</h3><h3>'+row.当前时间+' · 战利品 '+loot.length+' 笔</h3><small>历史所得包含已吃掉的食物。点击记录可回看得手时刻。</small>'
+ if(!loot.length)$('listBag').innerHTML+='<p>暂无战利品记录。</p>'
  for(let v of [...loot].reverse()){
   let b=document.createElement('button'),x=rows[v.时步][k]
-  b.textContent='🪙 '+v.物品+' +'+v.金额+' ma · '+v.类别+' · '+x.当前时间+' · '+(x.记忆变化.检索?.角色||v.来源)
-  b.onclick=()=>{$('pack').close();go(v.时步)}
+  b.textContent=reward(v)+' · '+v.类别+' · '+x.当前时间+' · '+(x.记忆变化.检索?.角色||v.来源)
+  b.onclick=()=>{$('pack').close();replayIndex(v.时步)}
   $('listBag').append(b)
  }
  $('pack').showModal()
@@ -79,62 +203,124 @@ function selectMotion(action){
  function loop(now){pose($('stage'),action,now-start);previewFrame=requestAnimationFrame(loop)}
  loop(start)
 }
-for(let [a,label] of Object.entries(motions)){
+const groups={'基础动作':'Idle Kick Down Slow Moving Wandering Observing Eating Sleeping Resting Inventory Entertaining','交互动作':'Socializing Volunteer Greet Watching Return Shopping SeekingCare','特殊动作':'Search Approaching Sneak Stealing Success Failure Loot Leaving Fleeing ChangingShelter Anxious Adjust'}
+for(const [title,items] of Object.entries(groups)){
+ let h=document.createElement('strong');h.textContent=title;h.style.cssText='flex-basis:100%;color:#704c2c';$('choices').append(h)
+ for(let a of items.split(' ')){
+ let label=motions[a]
  let btn=document.createElement('button');btn.dataset.action=a;btn.textContent=label.split(' · ')[0]
  btn.onclick=()=>selectMotion(a);$('choices').append(btn)
+}
 }
 function openShowcase(){
  stop();$('show').showModal();selectMotion(rows[t][k].当前属性.CurrentAction)
 }
 $('show').onclose=()=>cancelAnimationFrame(previewFrame)
 let frame
+function feedbackFor(r){
+ const a=r.当前属性.CurrentAction
+ const labels={Hunger:'饥饿',Energy:'精力',Mood:'心情',Health:'健康',Reputation:'名誉',Guilt:'内疚',Wealth:cfg.currency,Anxiety:'紧张'}
+ const changes=r.变化
+ const effect=a==='Stealing'&&!r.记忆变化.偷窃事件?.成功?'TheftFailed':a
+ const keys=Object.keys(cfg.effects[effect]||{})
+ if(a==='Shopping')keys.unshift('Wealth')
+ if(a==='SeekingCare')keys.unshift('Health')
+ if(['Moving','Wandering','ChangingShelter','Fleeing'].includes(a))keys.push('Energy')
+ const box=$('feedback')
+ box.replaceChildren();box.style.opacity=0
+ for(const key of keys.filter(k=>labels[k]&&changes[k]).slice(0,2)){
+  const n=changes[key],tag=document.createElement('span')
+  tag.textContent=labels[key]+(n>0?' +':' −')+Math.abs(n)
+  if((n<0)!==['Hunger','Guilt','Anxiety'].includes(key))tag.className='loss'
+  box.append(tag)
+ }
+ return box
+}
 function move(r){
  cancelAnimationFrame(frame)
- let q=r.记忆变化.检索
+ let q=r.记忆变化.检索||r.记忆变化.招呼
  if(q){
   let [x,y]=q.位置
   $('tags').insertAdjacentHTML('beforeend',`<span title="${q.角色}" style="position:absolute;left:${(x+.5)/32*100}%;top:${(y+.8)/20*100}%;font-size:clamp(12px,1.55vw,23px);transform:translate(-50%,-100%);line-height:1;z-index:2;pointer-events:none">${personIcon(q)}</span>`)
  }
  let path=route(r.起始地图格,r.地图格),start=simTime(),len=path.length-1
  const a=r.当前属性.CurrentAction,m=r.记忆变化
- const intro=a==='Approaching'?1900:q?.可检索?600:m.中断?420:0
- const outcome=m.偷窃事件,won=outcome?.财富变化>0
+ const outcome=m.偷窃事件,won=outcome?.成功
+ const mapLabels=Array.from(document.querySelectorAll('#tags .tag'))
+ const continuing=a==='Stealing'&&rows[t-1]?.[0].当前属性.CurrentAction==='Approaching'
+ const greeting=cfg.greetingActions.includes(a)&&m.招呼
+ const beforeWave=greeting&&String(greeting.地点)===String(r.起始地图格)
+ const fogRun=a==='ChangingShelter'&&r.天气==='雾气'
+ const intro=beforeWave?900:a==='Approaching'?1750:a==='Stealing'?(continuing?0:won?1200:950):q?.可检索?600:m.中断?420:0
+ const pool=cfg.idle[r.当前属性.Mood<cfg.idle.below?'low':'normal']
+ let idleIndex=-1,idle='Idle'
  $('badge').hidden=true
- $('packOpen').textContent='🎒 小偷背包 · '+r.赃物库存.length
+
  const speed=cfg.motion
- const walkTime=a==="Wandering"&&len?4200:Math.min(len*(a==='Fleeing'?speed.runMs:['Approaching','Wandering'].includes(a)?speed.slowMs:speed.walkMs),speed.maxTravelMs)
+ $('sprite').dataset.food=outcome?.食物变化?'yes':'no'
+ const walkTime=a==='Stealing'&&len?(won?1450:500):fogRun&&len?Math.min(2900,120*len):a==="Approaching"&&len?3150:a==="Wandering"&&len?4200:Math.min(len*(a==='Fleeing'?speed.runMs:['Approaching','Wandering'].includes(a)?speed.slowMs:speed.walkMs),speed.maxTravelMs)
+ const feedback=feedbackFor(r)
+ const onset=Math.min(3900,intro+walkTime+(greeting&&!beforeWave?1000:0)+(a==='Stealing'?2000:a==='Eating'?1650:1050))
+ const lifetime=Math.min(speed.feedbackMs,4850-onset)
  function tick(now){
  let elapsed=Math.max(0,simTime(now)-start),travel=elapsed-intro
- let v=len&&travel<walkTime?Math.max(0,travel)*len/walkTime:len
+ if(r.天气==='雾气')drift(performance.now())
+ const pause=a==='Wandering'&&len>1?speed.strollPauseMs:0
+ const halt=Math.floor(len/2),at=len?(walkTime-pause)*halt/len:0
+ const looking=pause>0&&travel>=at&&travel<at+pause
+ let v=len&&travel<walkTime?(looking?halt:Math.max(0,travel-(travel>=at+pause?pause:0))*len/(walkTime-pause)):len
  let j=Math.floor(v),[x,y]=path[j],[u,w]=path[j+1]||path[j]
  let dir=u>x?'right':u<x?'left':w<y?'up':'down'
- let local=Math.max(0,travel-walkTime),action=a
+ let local=Math.max(0,travel-walkTime-(greeting&&!beforeWave?1000:0)),action=a
  const px=x+(u-x)*(v-j),py=y+(w-y)*(v-j)
  const clear=fits(px,py)
+ const progress=(elapsed-onset)/lifetime
+ if(feedback.childElementCount&&progress>=0&&progress<1){
+  feedback.style.left=((px+.5)/32*100)+'%'
+  feedback.style.top=((py+.8)/20*100)+'%'
+  feedback.style.transform='translate('+(px>16?'calc(-100% - 2vw)':'2vw')+',calc(-100% - '+Math.round(progress*24)+'px))'
+  feedback.style.opacity=Math.min(1,progress*8,(1-progress)*2.5)
+ }else feedback.style.opacity=0
  if(!clear)action='Idle'
- else if(travel<0)action=a==='Approaching'?'Approaching':q?.可检索?'Search':'Idle'
- else if(j<len)action=['Approaching','Wandering'].includes(a)?'Slow':['Leaving','Fleeing'].includes(a)?a:'Moving'
- else if(['Moving','Wandering','Leaving','Fleeing','Approaching'].includes(a))action='Idle'
+ else if(travel<0)action=a==='Stealing'?(elapsed<750||len?'Approaching':'Sneak'):a==='Approaching'?'Approaching':q?.可检索?'Search':'Idle'
+ else if(j<len)action=fogRun?'FogRun':['Approaching','Stealing'].includes(a)?'Sneak':a==='Wandering'?'Slow':['Leaving','Fleeing'].includes(a)?a:'Moving'
+ else if(a==='Approaching')action='Sneak'
+ else if(['Moving','Wandering','Leaving','Fleeing'].includes(a))action='Idle'
  else if(a==='Stealing'){
-   action=local<1150?'Stealing':!won?'Idle':local<1950?'Success':local<3950?'Loot':'Idle'
-   if(local>=1150){
+   action=local<1150?'Stealing':!won?(local<3150?'Failure':'Idle'):local<1950?'Success':local<3950?'Loot':'Idle'
+   if(local>=(won?1150:3150)){
     $('badge').hidden=false
-    $('badge').textContent=won?'✓ 偷窃成功 +'+outcome.财富变化+' ma':'未获得物品'
+    $('badge').textContent=won?'✓ 得手 '+reward(outcome):'偷窃失败 · 未入账'
    }
  }
  else if(m.物品归还)action='Return'
- else if(m.对白&&local%3200>1550)action='Deny'
+
  else if(a==='Shopping'&&local%3200>1750)action='Inventory'
  else if(m.卷入)action='Watching'
- pose($('sprite'),action,travel<0?elapsed:j<len?travel:action==='Loot'?local-1950:action==='Success'?local-1150:local,j<len&&travel>=0&&clear?dir:null,
-      q&&q.位置[0]<x&&['Search','Approaching','Stealing','Socializing'].includes(action))
+ if(action==='Idle'&&clear&&travel>=0&&a!=='Stealing'&&a!=='Approaching'){
+   const n=Math.floor(local/2000)
+   if(n!==idleIndex){idleIndex=n;idle=pool[Math.floor(Math.random()*pool.length)]}
+   action=idle
+ }
+ const wave=greeting&&(beforeWave?elapsed<900:travel>=walkTime&&travel-walkTime<1000)
+ if(looking)action='Observing'
+ if(wave)action='Greet'
+ pose($('sprite'),action,looking?(travel-at)*1.8:wave?(beforeWave?elapsed:travel-walkTime):a==='Approaching'&&j===len&&travel>=0?960:travel<0?(action==='Sneak'?elapsed-750:elapsed):j<len?travel:action==='Loot'?local-1950:['Success','Failure'].includes(action)?local-1150:local,j<len&&travel>=0&&clear&&!looking?dir:null,
+      wave?greeting.方向[0]<0:q&&q.位置[0]<x&&(['Search','Approaching','Stealing','Socializing'].includes(action)||action==='Sneak'&&j===len))
+ const caption=action==='FogRun'?'雾中奔跑':action==='Slow'&&a==='Wandering'?'闲逛':motions[action]?.split(' · ')[0]||r.行动描述
+ if($('actionLabel').textContent!==caption)$('actionLabel').textContent=caption
+ for(const tag of mapLabels){
+  const dx=parseFloat(tag.style.left)*.32-px-.5,dy=parseFloat(tag.style.top)*.2-py-.8
+  tag.classList.toggle('nearby',Math.abs(dx)<2.5&&Math.abs(dy)<.85)
+ }
  $('sprite').dataset.action=action
- $('bubble').textContent=({Search:'🔎',Adjust:'↪️',Deny:'💬',Loot:'🎒',Inventory:'🎒'})[action]||icons[action]||icons[a]
+ $('bubble').hidden=action==='Failure'
+ $('bubble').textContent=({Kick:'🪨',Down:'😔',Sneak:'🐾',Search:'🔎',Adjust:'↪️',Loot:'🎒',Inventory:'🎒'})[action]||icons[action]||icons[a]
  $('hero').style.left=((clear?px:x)+.5)/32*100+'%'
  $('hero').style.top=((clear?py:y)+.8)/20*100+'%'
  frame=requestAnimationFrame(tick)
  }
- tick(start)
+ tick(performance.now())
 }
 function downloadConfig(){
  let a=document.createElement('a')
@@ -148,41 +334,59 @@ function profile(){
  let recent=rows.slice(Math.max(0,t-cfg.memory+1),t).map(a=>a[0]).concat(r)
  $('sheet').innerHTML=`<h2>奥托里柯丝 · Autolycus</h2>${cfg.identity.gender}　${cfg.identity.age} 岁 · 无固定职业或住宅
  <h3>当前行动与动机</h3>${icons[s.CurrentAction]} ${r.行动描述} · ${r.行动地址} · ${r.行动原因}
- <h3>基本属性</h3>健康 ${s.Health}　精力 ${s.Energy}　饥饿 ${s.Hunger}　心情 ${s.Mood}　名誉 ${s.Reputation}　财富 ${s.Wealth}<br>内疚 ${s.Guilt}　紧张 ${s.Anxiety}　习惯度 ${s.TheftHabit}　动机 ${s.TheftDesire}
+ <h3>基本属性</h3>健康 ${s.Health}　精力 ${s.Energy}　饥饿 ${s.Hunger}　心情 ${s.Mood}　名誉 ${s.Reputation}　财富 ${s.Wealth} Nacaa币<br>内疚 ${s.Guilt}　紧张 ${s.Anxiety}　习惯度 ${s.TheftHabit}　动机 ${s.TheftDesire}
  <h3>库存</h3>${s.Inventory.join('　')||'空'}
- <h3>赃物库存</h3>${r.赃物库存.map(v=>v.类别+" · "+v.金额+" ma").join("，")||"空"}<h3>每日计划</h3>今日意向 · ${({Shopping:'补给',Resting:'休息',Wandering:'闲逛'})[plan]||'首日自由活动'}，随需求与事件调整。
+ <h3>赃物库存</h3>${r.赃物库存.map(v=>v.类别+" · "+reward(v)).join("，")||"空"}<h3>每日计划</h3>今日意向 · ${({Shopping:'补给',Resting:'休息',Wandering:'闲逛'})[plan]||'首日自由活动'}，随需求与事件调整。
  <br>明日意向 · ${({Shopping:'补给',Resting:'休息',Wandering:'闲逛'})[r.记忆变化.次日意向]||'今日结束时生成'}
- <h3>近期记忆</h3>${recent.reverse().map(a=>a.当前时间+'　'+a.行动描述+' · '+a.行动原因+(a.记忆变化.偷窃事件?'　财富 +'+a.记忆变化.偷窃事件.财富变化:'')+(a.记忆变化.对白||'')).join('<br>')}
+ <h3>近期记忆</h3>${recent.reverse().map(a=>a.当前时间+'　'+a.行动描述+' · '+a.行动原因+(a.记忆变化.偷窃事件?a.记忆变化.偷窃事件.结果:'')+(a.记忆变化.对白||'')).join('<br>')}
  <h3>人物小传</h3><div id=bio></div>`
  $('bio').textContent=bio.split('表达与边界')[0].split('角色自述').pop().trim()
  $('card').showModal();$('card').scrollTop=0
 }
-rows.forEach(([r],i)=>{let q=r.记忆变化.检索
-if(q&&!r.记忆变化.偷窃事件){let jump=document.createElement('button');jump.textContent=(personIcon(q))+q.距离+'格 · '+r.行动描述;jump.onclick=()=>go(i);$('meet').append(jump)}
-if(r.记忆变化.偷窃事件){let jump=document.createElement('button');jump.textContent=r.当前时间+' · '+r.记忆变化.偷窃事件.结果+' +'+r.记忆变化.偷窃事件.财富变化;jump.onclick=()=>go(i);$('events').append(jump)}
-let b=document.createElement('button');b.title=r.当前时间+' '+r.行动描述;b.style.background=({Stealing:'#ffca42',Sleeping:'#add489',Resting:'#add489',Helping:'#f8b96a',Anxious:'#b69adc'})[r.当前属性.CurrentAction]||'#609caa';b.onclick=()=>go(i);$('rail').append(b)});
-[...$('cases').children].forEach((b,i)=>b.onclick=()=>{stop();k=i;draw()});
+function riskLabel(q){return ({low:'低风险',medium:'中风险',high:'高风险'})[q.风险]}
+function announce(record){
+ const msg=record.人物+record.内容
+ $('board').setAttribute('aria-label',msg)
+ $('ticker').replaceChildren(...Array.from({length:4},()=>{
+  const part=document.createElement('span');part.textContent='✦　'+msg;return part
+ }))
+}
+function rebuild(){
+ $('rail').replaceChildren();$('meet').textContent='🔎 相遇记录　';$('events').textContent='🪙 偷窃记录　'
+ rows.forEach(([r],i)=>{let q=r.记忆变化.检索
+if(q&&!r.记忆变化.偷窃事件){let jump=document.createElement('button');jump.dataset.risk=q.风险;jump.textContent=personIcon(q)+' '+q.角色+' · '+riskLabel(q)+' · '+q.距离+'格 → '+r.行动描述;jump.onclick=()=>go(i);$('meet').append(jump)}
+if(r.记忆变化.偷窃事件){let jump=document.createElement('button');jump.textContent=r.当前时间+' · '+r.记忆变化.偷窃事件.结果+ (r.记忆变化.偷窃事件.成功?' '+reward(r.记忆变化.偷窃事件):'');jump.onclick=()=>replayIndex(i);$('events').append(jump)}
+let b=document.createElement('button');b.title=r.当前时间+' '+r.行动描述;b.style.background=({Stealing:'#ffca42',Sleeping:'#add489',Resting:'#add489',Eating:'#f8b96a',Anxious:'#b69adc'})[r.当前属性.CurrentAction]||'#609caa';b.onclick=()=>go(i);$('rail').append(b)});
+}
+rebuild();
 function draw(){
 stepStart=simTime()
-let [orig]=rows[t],r=rows[t][k],s=r.当前属性,m=r.记忆变化,[x,y]=r.坐标;
-$('time').textContent=r.当前时间;
+let r=rows[t][k],s=r.当前属性,m=r.记忆变化,[x,y]=r.坐标;
+$('fog').style.opacity=cfg.weather.fogOpacity;sky(r)
+ $('bookOpen').textContent=t%24===23?'📔 日记 · 已写完':'📔 日记'
+ announce(r.社区公开记录)
+ $('cash').textContent='🪙 '+s.Wealth+' '+cfg.currency
+ $('food').textContent='🍞 食物 × '+s.Inventory.filter(v=>v==='食物').length
+ $('meals').textContent='今日已吃 '+r.已消耗食物+' / '+cfg.foodPerDay
+ $('time').textContent=r.当前时间+' · '+r.时段+' · '+r.天气;
 $('tags').innerHTML=Object.entries(labels).map(([n,xy])=>{
  let [a,b]=loc[xy]
- return `<span class=tag style="left:${(a+.5)/32*100}%;top:${(b+1)/20*100}%">${r.不可用据点.includes(n)?'× ':''}${n}</span>`
+ return `<span class=tag style="left:${(a+.5)/32*100}%;top:${(b+1)/20*100}%">${n}</span>`
 }).join('')
 $('bubble').textContent=icons[s.CurrentAction]
 move(r)
 let q=m.检索
-let report=q?q.角色+" · "+(q.判定||({high:'高风险',medium:'中风险',low:'低风险'})[q.风险])+' · 初距 '+q.距离+' 格 / 检索半径 '+q.范围+' 格<br>'+(q.可检索?'财富 '+q.财富+(q.财富基准!=null?' · 基准 '+q.财富基准:''):'超出范围，未读取财富')+(q.离开概率?' · 离开率 '+q.离开概率+'%':'')+(m.偷窃事件?'<br>'+m.偷窃事件.结果+' · 财富 +'+m.偷窃事件.财富变化:''):''
-$('info').innerHTML=`<div class=line><small>${k?'对照实验 · 原行动为 '+orig.行动描述:'原始记录 · 行动决策'}</small><small>${r.日任务完成?"任务完成":"日任务"} ${r.任务已用步数}/${r.日任务步数} 步 · 财富 ${s.Wealth}　食物 × ${s.Inventory.filter(a=>a=='食物').length}</small></div><h2>${icons[s.CurrentAction]} ${r.行动描述}</h2><small>${r.行动地址} 地图格 (${r.地图格})　·　据点 ${s.CurrentShelter}</small><p>${r.行动原因}　<small>${m.中断?'已打断上一行动':'已执行 '+r.已执行小时+' 小时'}</small></p>`+
+let report=q?'模拟相遇 · '+q.角色+' · '+riskLabel(q)+'<br>'+(q.判定||'距离判断')+' · 初距 '+q.距离+' 格 / 检索半径 '+q.范围+' 格<br>'+(q.可检索?'财富 '+q.财富+' Nacaa币'+(q.财富基准!=null?' · 基准 '+q.财富基准:''):'超出范围，未读取财富')+(q.离开概率?' · 离开率 '+q.离开概率+'%':''):''
+if(m.偷窃事件)report='成功率 '+m.偷窃事件.成功率+'% · '+m.偷窃事件.结果+(m.偷窃事件.成功?' '+reward(m.偷窃事件):'')+'<br>'+report
+$('info').innerHTML=`<div class=line><small>个人视角 · 行动决策</small><small>${r.日任务完成?"任务完成":"日任务"} ${r.任务已用步数}/${r.日任务步数} 步</small></div><h2>${icons[s.CurrentAction]} ${r.行动描述}</h2><small>${r.行动地址} 地图格 (${r.地图格})　·　据点 ${s.CurrentShelter}</small><p>${r.行动原因}　<small>${m.中断?'已打断上一行动':'已执行 '+r.已执行小时+' 小时'}</small></p>`+
 Object.entries({精力:'Energy',饥饿:'Hunger',心情:'Mood',名誉:'Reputation',内疚:'Guilt'}).map(([n,a])=>`<div class=meter>${n}<i><b style="width:${s[a]}%;background:${a=='Hunger'?'#ffbf79':'#87dacc'}"></b></i>${s[a]}</div>`).join('')+
-'<div id=note>'+ (report|| (m.偷窃事件?'偷窃 · '+m.偷窃事件.结果+'　财富 +'+m.偷窃事件.财富变化:k>1?'需求 95 · 旁观 2 人 · 紧急度 '+s.Urgency+'<br>'+(k==2?'低于 90，未触发紧急帮助。':'达到 90，仍需先检查安全与生理需求。'):k?'关闭原先选用的据点，重新选择可用节点。':t===1?'试一试：两人围观时，分别点击「求助 89」和「求助 90」，比较她的决定。':m.对白||m.次日意向&&'次日意向 · '+m.次日意向||'行动开始于 '+r.行动开始时间+'，原计划持续 '+r.计划持续小时+' 小时。'))+'</div><button onclick="profile()">点击角色查看档案 ↗</button>';
+'<div id=note>'+[m.招呼?'👋 今天首次迎面相遇 · '+m.招呼.角色:'',m.交易?'购买食物 −'+cfg.mock.price+' Nacaa币 · 食物 +1':'',report,'食物 '+cfg.mock.price+' Nacaa币/份 · 今天已吃 '+r.已消耗食物+' / '+cfg.foodPerDay+' 份'].filter(Boolean).join('<br>')+'</div><button onclick="profile()">点击角色查看档案 ↗</button>';
+$('info').insertAdjacentHTML('beforeend','<small>本步变化　'+Object.entries({Energy:'精力',Hunger:'饥饿',Mood:'心情'}).map(([a,n])=>n+(r.变化[a]>0?'+':'')+r.变化[a]).join('　')+'</small>')
 $('raw').textContent=JSON.stringify(r,null,2);
-[...$('cases').children].forEach((b,i)=>b.className=i===k?'on':'');
 [...$('rail').children].forEach((b,i)=>b.className=i===t?'selected':'')}
-function stop(){cancelAnimationFrame(timer);timer=null;$('play').textContent='▶ 播放原记录'}
+function stop(){stopAt=-1;cancelAnimationFrame(timer);timer=null;$('play').textContent='▶ 播放'}
 function go(i){stop();t=Math.min(71,Math.max(0,i));k=0;draw()}
 function play(){if(timer)return stop();go(t===71?0:t);$('play').textContent='Ⅱ 暂停';timer=requestAnimationFrame(advance)}
-document.onkeydown=e=>{if($('pack').open||$('card').open||$('show').open)return;if(['ArrowLeft','ArrowRight'].includes(e.key))go(t+(e.key==='ArrowRight'?1:-1))};
-$('stats').textContent='第 1 日 01:00，随机种子 0–99。紧急度 89 时帮助 '+counts[0]+' / 100 次，紧急度 90 时帮助 '+counts[1]+' / 100 次。';draw()
+document.onkeydown=e=>{if($('journal').open||$('pack').open||$('card').open||$('show').open)return;if(['ArrowLeft','ArrowRight'].includes(e.key))go(t+(e.key==='ArrowRight'?1:-1))};
+draw()
 </script></html>
