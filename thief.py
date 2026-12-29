@@ -320,7 +320,7 @@ class Thief:
                 self.addr=next((n for n,b in self.bases.items() if b["xy"]==self.xy and n in self.open),next((n for n,pos in places.items() if pos==self.xy),"街边"))
             elif a=="Socializing" and p and p["risk"]=="medium" and mem.get("检索",{}).get("可检索"):
                 self.xy = self.destination
-            elif "检索" in mem and a in ("Approaching","Leaving","Fleeing","Stealing"):
+            elif "检索" in mem and (a in ("Approaching","Leaving","Fleeing") or (a=="Stealing" and mem["检索"]["可检索"])):
                 self.xy = self.destination
             else:
                 self.xy = self.bases[dest]["xy"] if dest in self.bases else places[dest]

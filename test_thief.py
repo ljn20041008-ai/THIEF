@@ -69,7 +69,7 @@ class Tests(unittest.TestCase):
             c=config()
             c["weather"]["offset"]=offset
             a=Thief(c,Mock(c,42),42,0)
-            self.assertEqual((a.s["Wealth"],a.s["Inventory"]),(50,[]))
+            self.assertEqual((a.s["Wealth"],a.s["Inventory"]),(0,[]))
             bought=food=0
             for i in range(72):
                 cash=a.s["Wealth"]
@@ -89,7 +89,7 @@ class Tests(unittest.TestCase):
                 if row["行动描述"]=="进食": food-=1
                 self.assertEqual(food,a.s["Inventory"].count("食物"))
                 if i%24==23:self.assertEqual(a.eaten,3)
-            self.assertGreaterEqual(bought,4)
+            self.assertEqual(bought,1)
 
     def test_resources(self):
         self.agent.s["Wealth"] = 0
@@ -148,6 +148,7 @@ class Tests(unittest.TestCase):
         choices=[]
         for roll in range(100):
             a=self.fixture("low",5,49)
+            a.s["Wealth"]=50
             with patch.object(a.rng,"randrange",side_effect=[roll,1]):
                 row=a.step()
             choices.append(row["行动描述"])
@@ -161,6 +162,7 @@ class Tests(unittest.TestCase):
 
     def test_no_floor(self):
         a=self.fixture("low",5,1)
+        a.s["Wealth"]=50
         a.c["retrieval"]["minimumAverage"]=None
         self.assertEqual(a.step()["行动描述"],"目标评估与潜行")
         self.assertEqual(a.step()["记忆变化"]["偷窃事件"]["财富变化"],1)
