@@ -20,5 +20,5 @@ for offset in [18,46,95]:
 data=json.dumps([runs,config(),Path("thief_persona.txt").read_text()],ensure_ascii=False).replace("</","<\\/")
 html=(Path("template.html").read_text().replace("PIXEL_JS",Path("pixel.js").read_text()).replace("DATA_HERE",data))
 
-for name in ("demo.html","Autolycus_animated.html"):
+for name in ("index.html","demo.html","Autolycus_animated.html"):
     Path(name).write_text(html,encoding="utf8")
