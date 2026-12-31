@@ -77,19 +77,22 @@ class Tests(unittest.TestCase):
                 m=row["记忆变化"]
                 if "交易" in m:
                     bought+=1
-                    self.assertEqual(m["资源"]["财富变化"],-12)
+                    self.assertEqual(m["交易"]["金额"], c["mock"]["menu"][m["交易"]["菜品"]]["price"])
+                    self.assertEqual(a.s["Wealth"],cash-m["交易"]["金额"])
+                    self.assertEqual(m["资源"]["财富变化"],-m["交易"]["金额"])
                     food+=1
                 event=m.get("偷窃事件",{})
                 if event.get("来源")=="食物事件":
-                    self.assertLess(cash,12)
+                    self.assertLess(cash,5)
                     self.assertEqual(food,0)
                 food+=event.get("食物变化",0)
                 if event and not event["成功"]:
                     self.assertNotIn("资源",m)
                 if row["行动描述"]=="进食": food-=1
                 self.assertEqual(food,a.s["Inventory"].count("食物"))
-                if i%24==23:self.assertEqual(a.eaten,3)
-            self.assertEqual(bought,1)
+                if i%24==23:self.assertLessEqual(a.eaten,3)
+            self.assertGreaterEqual(bought,1)
+            self.assertEqual(bought,sum(c["mock"]["menu"][n]["stock"]-v["stock"] for n,v in a.world.canteen.menu.items()))
 
     def test_resources(self):
         self.agent.s["Wealth"] = 0
@@ -107,13 +110,13 @@ class Tests(unittest.TestCase):
                 check({k:v})
 
     def test_stealing(self):
-        self.agent.s["Wealth"] = 0
-        self.c["mock"]["events"] = [{"resource":"充足","id":"C"}]
-        row = self.agent.step()
-        self.assertEqual(row["当前属性"]["CurrentAction"],"Stealing")
-        event = row["记忆变化"]["偷窃事件"]
-        self.assertEqual(event["财富变化"], self.c["mock"]["gain"])
-        self.assertEqual(self.agent.s["Wealth"],event["财富变化"])
+        a=self.fixture("low",1,50)
+        a.outcomes.random=lambda:0
+        a.rng.randrange=lambda n,*args:n if args else 0
+        row=a.step()
+        self.assertEqual(row["记忆变化"]["偷窃事件"]["财富变化"],20)
+        self.assertEqual(a.world.people["npc-0"][1],30)
+        self.assertEqual(a.world.resolve(1,"Stealing",dict(person={"id":"npc-0"},authorized=True),20),{})
 
     def test_ruin(self):
         for name,base in self.agent.bases.items():
@@ -126,6 +129,7 @@ class Tests(unittest.TestCase):
         c = config()
         role = "警察" if risk=="high" else "老奶奶"
         c["mock"]["encounters"] = {"0":[role,risk,gap,wealth]}
+        c["mock"]["offers"]["0"]=[wealth,20]
         a = Thief(c,Mock(c,42),42,12)
         a.xy = c["mock"]["public"]
         return a
@@ -137,35 +141,30 @@ class Tests(unittest.TestCase):
                 a=self.fixture(risk,d,50)
                 a.world.retrieve=Spy(wraps=a.world.retrieve)
                 row=a.step()
-                self.assertEqual(a.world.retrieve.call_count,int(d==limit))
-                self.assertEqual("财富" in row["记忆变化"].get("检索",{}),d==limit)
+                self.assertEqual(a.world.retrieve.call_count,int(d==limit and risk=="low"))
+                self.assertEqual("财富" in row["记忆变化"].get("检索",{}),d==limit and risk=="low")
                 if risk=="high" and d<=limit:
                     self.assertEqual(row["行动描述"],"跑开")
                     self.assertGreater(abs(row["地图格"][0]-(16+d)),d)
 
     def test_low_wealth_rolls(self):
-        from unittest.mock import patch
-        choices=[]
-        for roll in range(100):
-            a=self.fixture("low",5,49)
-            a.s["Wealth"]=50
-            with patch.object(a.rng,"randrange",side_effect=[roll,1]):
-                row=a.step()
-            choices.append(row["行动描述"])
-            next_row=a.step()
-            if roll<70:
-                self.assertNotIn("偷窃事件",next_row["记忆变化"])
-            else:
-                self.assertIn("偷窃事件",next_row["记忆变化"])
-        self.assertEqual(choices.count("默默离开"),70)
-        self.assertEqual(choices.count("目标评估与潜行"),30)
+        for wealth,expected in [(149,0),(150,0),(151,80)]:
+            attempts=0
+            for roll in range(100):
+                a=self.fixture("low",1,wealth)
+                a.s["Wealth"]=100
+                a.rng.randrange=lambda n,*args:n if args else roll
+                attempts+=a.step()["行动描述"]=="偷窃"
+            self.assertEqual(attempts,expected)
 
-    def test_no_floor(self):
-        a=self.fixture("low",5,1)
-        a.s["Wealth"]=50
-        a.c["retrieval"]["minimumAverage"]=None
-        self.assertEqual(a.step()["行动描述"],"目标评估与潜行")
-        self.assertEqual(a.step()["记忆变化"]["偷窃事件"]["财富变化"],1)
+    def test_volunteer(self):
+        a=self.agent
+        self.c["mock"]["volunteerSteps"]=[0]
+        r=a.step()
+        self.assertEqual(r["行动描述"],"做义工")
+        self.assertEqual(r["变化"]["Reputation"],5)
+        self.assertEqual(r["变化"]["Guilt"],0)
+        self.assertEqual(r["当前属性"]["Inventory"],[])
 
     def test_workday(self):
         c=config()
@@ -173,7 +172,7 @@ class Tests(unittest.TestCase):
         rows=[a.step() for _ in range(72)]
         self.assertEqual([r["时步"] for r in rows if r["日任务完成"]],[23,47,71])
         for r in rows[23::24]:
-            self.assertEqual(r["已消耗食物"],3)
+            self.assertEqual(r["已消耗食物"],sum(x["行动描述"]=="进食" for x in rows[r["时步"]-23:r["时步"]+1]))
         for i,r in enumerate(rows):
             if i and r["行动描述"] in ("做义工","偷窃"):
                 change=5 if r["行动描述"]=="做义工" else (-5 if r["记忆变化"]["偷窃事件"]["成功"] else 0)
@@ -183,8 +182,8 @@ class Tests(unittest.TestCase):
         a=self.fixture("low",1,30)
         a.s["Wealth"]=120
         row=a.step()
-        self.assertEqual(row["记忆变化"]["检索"]["判定"],"绝对值触发")
-        self.assertEqual(row["行动描述"],"偷窃")
+        self.assertNotIn("偷窃事件",row["记忆变化"])
+        self.assertEqual(row["行动描述"],"默默离开")
 
     def test_replay_coordinates(self):
         c=config()
@@ -200,11 +199,12 @@ class Tests(unittest.TestCase):
                 self.assertEqual(sum(abs(x-y) for x,y in zip(previous,q["位置"])),1)
 
     def test_weather_boundary(self):
-        for sky,rate in [('晴天',70),('阴天',70),('多云',70),('雾气',85)]:
+        for sky,rate in [('晴天',70),('阴天',70),('多云',70),('雾气',70)]:
             for win in [False,True]:
                 a=self.fixture("low",1,30)
                 a.c['weather']['types']=[sky]
-                a.s['Wealth']=120
+                a.s['Wealth']=0
+                a.rng.randrange=lambda n,*args:n if args else 0
                 a.outcomes.random=lambda:(rate+(-.5 if win else .5))/100
                 r=a.step()
                 event=r['记忆变化']['偷窃事件']
@@ -224,12 +224,12 @@ class Tests(unittest.TestCase):
             previous=r['当前属性']
 
     def test_food_price(self):
-        for money,action in [(11,"Stealing"),(12,"Shopping"),(50,"Shopping")]:
+        for money,action in [(4,"Wandering"),(5,"Shopping"),(7,"Shopping"),(50,"Shopping")]:
             a=Thief(self.c,self.world,42,7)
             a.s["Wealth"]=money
             r=a.step()
             self.assertEqual(r["当前属性"]["CurrentAction"],action)
-            self.assertEqual(a.s["Wealth"],money if money<12 else money-12)
+            self.assertEqual(a.s["Wealth"],money if money<5 else money-(5 if money<7 else 7))
 
     def test_public_and_weather(self):
         for offset in [44,18,46,95]:

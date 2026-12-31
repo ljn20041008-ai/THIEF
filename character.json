@@ -1,9 +1,9 @@
 {
   "id": "thief",
   "name": "小偷",
-  "Health": 90,
+  "Health": 100,
   "Energy": 80,
-  "Satiety": 70,
+  "Satiety": 100,
   "Mood": 60,
   "Money": 0,
   "Affinity": {}

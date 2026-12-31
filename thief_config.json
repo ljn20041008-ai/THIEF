@@ -14,9 +14,9 @@
   "attention": 8,
   "memory": 8,
   "initial": {
-    "Hunger": 30,
+    "Hunger": 0,
     "Energy": 80,
-    "Health": 90,
+    "Health": 100,
     "Wealth": 0,
     "Mood": 60,
     "Reputation": 30,
@@ -224,7 +224,8 @@
       "Energy": 19
     },
     "Eating": {
-      "Hunger": -32
+      "Hunger": -37,
+      "Energy": 4
     },
     "Anxious": {
       "Anxiety": 30,
@@ -245,8 +246,7 @@
       "Mood": 3
     },
     "Volunteer": {
-      "Reputation": 5,
-      "Guilt": -6
+      "Reputation": 5
     },
     "TheftFailed": {
       "Mood": -10
@@ -308,10 +308,7 @@
     ],
     "high": 8,
     "low": 6,
-    "minimumAverage": 100,
-    "leavePercent": 70,
-    "medium": 8,
-    "halfRatio": 0.5
+    "medium": 8
   },
   "mock": {
     "encounters": {
@@ -364,7 +361,7 @@
         80
       ],
       "55": [
-        "早餐店老板",
+        "厨师",
         "low",
         5,
         80
@@ -409,10 +406,7 @@
       2,
       4
     ],
-    "price": 12,
-    "batch": 1,
     "care": 35,
-    "gain": 12,
     "closures": {},
     "events": [
       {},
@@ -437,8 +431,61 @@
       13,
       19
     ],
-    "foodGain": 2,
-    "lead": 2
+    "lead": 2,
+    "menu": {
+      "蛋炒饭": {
+        "price": 7,
+        "stock": 6,
+        "breakfast": true
+      },
+      "蔬菜汤": {
+        "price": 5,
+        "stock": 6,
+        "breakfast": true
+      },
+      "烤鱼": {
+        "price": 9,
+        "stock": 6,
+        "breakfast": false
+      },
+      "蘑菇浓汤": {
+        "price": 10,
+        "stock": 6,
+        "breakfast": false
+      },
+      "肉类盖饭": {
+        "price": 13,
+        "stock": 6,
+        "breakfast": false
+      },
+      "招牌饭": {
+        "price": 18,
+        "stock": 6,
+        "breakfast": false
+      }
+    },
+    "offers": {
+      "20": [
+        20,
+        15
+      ],
+      "26": [
+        90,
+        23
+      ],
+      "40": [
+        25,
+        8
+      ],
+      "55": [
+        75,
+        19
+      ],
+      "62": [
+        60,
+        14
+      ]
+    }
   },
   "bio": "奥托里柯丝十三岁，棕发在脑后挽成一个低低的丸子。她穿青绿机能外套、波点袜和轮滑鞋，背着蓝色双肩包。闲来无事，她就沿着街道慢慢走，时不时停下来，拿鞋尖拨一拨路边的小石子。\n\n她喜欢热闹，也怕惹麻烦。刚才还惦记着吃饭，一听到街角有动静，脖子就先伸了过去。心情好坏也很难藏住。得手时她会忍不住蹦一下，失手时却愣在原地，过一会儿才挠挠头。\n\n她没有固定的家，困了就找个能歇脚的地方。她有时偷东西是为了填饱肚子，有时只是习惯使然，或是临时起了贪念。她不把自己当侠盗，遇到手头比自己还紧的人，往往又会打消念头。",
   "roles": [
@@ -462,7 +509,7 @@
     ],
     [
       "04",
-      "早餐店老板",
+      "厨师",
       "low",
       "购买食物，按财富条件评估"
     ],
@@ -591,7 +638,6 @@
     ],
     "offset": 44,
     "success": 70,
-    "fogBonus": 15,
     "light": [
       0.55,
       0.56,
