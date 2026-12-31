@@ -29,7 +29,7 @@ def distance(a,b):
 
 class Community(Protocol):
     def sense(self, tick, xy, radius, attention) -> dict: ...
-    def retrieve(self, person_id) -> int: ...
+    def retrieve(self, person_id) -> int | None: ...
     def resolve(self, tick, action, event, wealth) -> dict: ...
 
 
@@ -37,7 +37,11 @@ class Mock:
     def __init__(self, c, seed):
         self.c = c
         self.people = {}
+        self.settled=set()
         self.m = c["mock"]
+        from copy import deepcopy
+        from canteen import Canteen
+        self.canteen=Canteen(deepcopy(self.m["menu"]))
         self.rng = random.Random(seed)
 
     def sense(self, tick, xy, radius, attention):
@@ -51,7 +55,9 @@ class Mock:
             sign = 1 if x <= 16 else -1
             code,_,risk,_ = next((r for r in self.c["roles"] if r[1]==role),("",role,risk,""))
             person = dict(resident=code or role,facing=[-sign,0],code=code,id=f"npc-{tick}",role=role,risk=risk,xy=[x+sign*gap,y])
-            self.people[person["id"]] = (person,balance)
+            estimate,amount=m["offers"].get(str(tick),(None,0))
+            person["estimate"]=estimate
+            self.people[person["id"]] = (person,balance,amount)
             event = dict(person=person)
         elif f"npc-{tick-1}" in self.people and self.people[f"npc-{tick-1}"][0]["risk"]=="low":
             event = dict(person=self.people[f"npc-{tick-1}"][0])
@@ -60,29 +66,29 @@ class Mock:
         return dict(closed=[k for k, (a,b) in m["closures"].items() if a <= tick < b],
                     places={"公共区域":m["public"], "商店":m["shop"], "医疗设施":m["clinic"]},
                     event=event,
-                    walk=m["walk"], price=m["price"])
+                    walk=m["walk"], price=None)
 
     def retrieve(self, person_id):
-        return self.people[person_id][1]
+        return self.people[person_id][0]["estimate"]
 
     def resolve(self, tick, action, event, wealth):
         m = self.m
-        if action=="Stealing" and event.get("foodRequest"):
-            return dict(Inventory=["食物"]*min(event["foodRequest"],m["foodGain"]))
         if action == "Shopping":
-            n = min(m["batch"], wealth // m["price"])
-            return dict(Wealth=-n*m["price"], Inventory=["食物"]*n)
+            now=event["minute"]
+            self.canteen.order(tick,now-now%1440+360 if "pickup" in event else now,event["dish"],event.get("pickup"))
+            return self.canteen.deliver(tick,now+3,wealth,event.get("made",True))
         if action == "SeekingCare":
             return dict(Health=m["care"])
         if action == "Stealing" and "person" in event:
-            p,balance = self.people[event["person"]["id"]]
+            p,balance,amount = self.people[event["person"]["id"]]
             if p["risk"] != "low" or p["role"]=="警察":
                 return {}
-            gain = min(balance,m["gain"])
-            self.people[p["id"]] = (p,balance-gain)
+            if p["id"] in self.settled or not event.get("authorized"):
+                return {}
+            self.settled.add(p["id"])
+            gain=min(balance,amount)
+            self.people[p["id"]]=(p,balance-gain,amount)
             return dict(Wealth=gain)
-        if action == "Stealing" and event.get("resource") == "充足":
-            return dict(Wealth=m["gain"])
         return {}
 
 
@@ -133,7 +139,7 @@ class Thief:
         if d > self.c["vision"] or (not high and p["id"] in self.finished):
             return None
         info = mem["检索"] = dict(编号=p.get("code"),风险=p["risk"],角色=p["role"],位置=p["xy"],起点=here,距离=d,范围=limit,可检索=d<=limit)
-        if d <= limit:
+        if d <= limit and not high and p["risk"]=="low":
             info["财富"] = self.world.retrieve(p["id"])
         self.s["RiskPerception"]=self.c["riskScores"][p["risk"]]
         if d<=limit and p["risk"]=="medium":
@@ -147,32 +153,20 @@ class Thief:
         elif d > limit:
             return None
         else:
-            floor = view.get("minimumAverage",cfg["minimumAverage"])
-            info["财富基准"] = floor
+            from rules import trigger
             A,B=self.s["Wealth"],info["财富"]
-            info.update(自身财富=A,低于自身一半=B<A*cfg["halfRatio"])
-            if floor is not None and A>floor>B:
-                info["判定"]="绝对值触发"
-            elif floor is not None and B<A<floor:
-                info["判定"]="相对值判定"
-            elif B<A*cfg["halfRatio"]:
-                info["判定"]="低于自身一半"
-            else:
-                info["判定"]="动机评估"
-            if self.target != p["id"] and info["判定"] in ("相对值判定","低于自身一半"):
-                info["离开概率"] = cfg["leavePercent"]
-                if self.chance(cfg["leavePercent"]):
-                    self.finished.add(p["id"])
-                    action = ("Leaving","财富低于基准，放弃本次尝试")
-                else:
-                    action = None
-            else:
-                action = None
-            if (action is None and self.target!=p["id"] and info["判定"]=="动机评估"
-                    and not self.chance(self.s["TheftDesire"])):
+            info["自身财富"]=A
+            action=None
+            if B is None or 2*B<=3*A:
+                info["判定"]="线索不足或估值未超过自身150%"
+                action=("Leaving",info["判定"])
+            elif self.target!=p["id"] and not trigger(A,B,True,self.rng.randrange(100)):
+                info["判定"]="80%判定未触发"
+                action=("Leaving",info["判定"])
+            if action:
                 self.finished.add(p["id"])
-                action=("Leaving","当前动机不足")
-            if action is None:
+            else:
+                info["判定"]="已通过80%触发判定"
                 if d <= 1:
                     self.finished.add(p["id"])
                     self.destination = self.xy
@@ -214,18 +208,16 @@ class Thief:
                 if hour>=due or hungry:
                     return "Eating","进食补给"
             elif hour>=due-m["lead"] or hungry:
+                if price is None: return "Wandering","食堂暂不可购餐，稍后再看"
                 if s["Wealth"]>=price:
                     if "商店" in places:
-                        return "Shopping",f"余额{s['Wealth']} Nacaa币，买一份{price} Nacaa币的食物"
+                        return "Shopping",f"余额{s['Wealth']} Nacaa币，{e["dish"]}，实际菜价{price}币"
                 else:
-                    e.update(foodRequest=self.c["foodPerDay"]-self.eaten,id="食物事件")
-                    return "Stealing",f"背包没有食物，余额{s['Wealth']} Nacaa币不足{price} Nacaa币，尝试获取食物"
+                    return "Wandering","余额不足，寻找其他食源或符合条件的目标"
         if s["Energy"] <= h["Energy"]:
             return ("Sleeping" if self.open else "Resting"), "精力不足"
         if self.t < self.end and self.action in ("Sleeping","Resting"):
             return None
-        if e.get("resource") == "充足" and (s["Wealth"] <= h["Wealth"] or self.chance(p["Greed"])):
-            return "Stealing", "财富不足" if s["Wealth"] <= h["Wealth"] else "额外收益"
         if s["EventAttraction"] >= h["EventAttraction"] and self.chance(p["Curiosity"]):
             if self.t >= self.end or self.chance(p["ScheduleDeviation"]):
                 return "Watching", "新事件吸引注意"
@@ -285,7 +277,19 @@ class Thief:
         if p and (self.base in self.open or not self.open):
             choice = self.encounter(p,view,mem)
         if not choice:
-            choice = self.choose(e, places, view["price"], hour)
+            from canteen import counter_open
+            now=(self.hour+t)*60
+            options=[(n,v["price"]) for n,v in self.world.canteen.menu.items()
+                     if v["stock"]>0 and not v.get("special") and
+                     (counter_open(now) or (7<=hour<=9 and v.get("breakfast")))]
+            affordable=[o for o in options if o[1]<=s["Wealth"]]
+            if options:
+                picks=affordable or options
+                dish,price=picks[(now//1440+self.eaten)%len(picks)]
+                e.update(dish=dish,minute=now)
+                if not counter_open(now): e["pickup"]=now
+            else: price=5 if s["Wealth"]<5 else None
+            choice = self.choose(e, places, price, hour)
         if self.fog_move and not p and len(self.open)>1 and choice and choice[0] in ("Wandering","Observing","Entertaining","ChangingShelter","Resting","Socializing"):
             choice="ChangingShelter","起雾了，换个临时据点"
             self.fog_move=False
@@ -334,8 +338,8 @@ class Thief:
         self.greet(p,origin,mem,a)
         end=tile(c,self.xy)
         if a=="Shopping":
-            p=dict(id="早餐店老板",resident=next(r[0] for r in c["roles"] if r[1]=="早餐店老板"),role="早餐店老板",xy=[end[0]+1,end[1]],facing=[-1,0])
-            mem["交易"]="早餐店老板"
+            p=dict(id="厨师",resident=next(r[0] for r in c["roles"] if r[1]=="厨师"),role="厨师",xy=[end[0]+1,end[1]],facing=[-1,0])
+
         if p and (a in ("Shopping","Approaching","Socializing","Stealing")):
             diff=[x-y for x,y in zip(p["xy"],end)]
             if sum(map(abs,diff))==1:
@@ -352,16 +356,23 @@ class Thief:
                 self.eaten+=1
                 s["Inventory"].remove("食物")
             if a in ("Shopping","SeekingCare","Stealing","Watching"):
-                rate=min(100,climate["success"]+(climate["fogBonus"] if self.weather=="雾气" else 0))
-                passed=a!="Stealing" or self.outcomes.random()*100<rate
+                rate=climate["success"]
+                passed=True
+                if a=="Stealing":
+                    passed=self.outcomes.random()*100<rate
+                    e["authorized"]=passed
                 delta = self.world.resolve(t,a,e,s["Wealth"]) if passed else {}
+                if a=="Shopping":
+                    if delta:
+                        mem["交易"]=dict(菜品=delta["dish"],金额=-delta["Wealth"],交付T=delta["delivered"],方式="早餐预约自取" if "pickup" in e else "现场外带")
+                    else: mem["未交付"]=True
                 s["Inventory"].extend(delta.get("Inventory",[]))
                 s["Wealth"] += delta.get("Wealth",0)
                 s["Health"] += delta.get("Health",0)
             if a == "Stealing":
                 food=delta.get("Inventory",[]).count("食物")
                 won=bool(food or s["Wealth"]>before[0])
-                mem["偷窃事件"] = dict(食物变化=food,成功=won,成功率=rate,来源=e.get("id",e.get("person",{}).get("id")), 财富变化=s["Wealth"]-before[0],
+                mem["偷窃事件"] = dict(食物变化=food,成功=won,成功率=rate,来源=e["person"]["id"], 财富变化=s["Wealth"]-before[0],
                                     结果="偷窃成功" if won else "偷窃失败")
                 if won:
                     kind="生存" if food or s["Hunger"]>=c["threshold"]["Hunger"] else "报复" if e.get("revenge") else "贪欲"
@@ -370,9 +381,14 @@ class Thief:
                     mem["偷窃事件"]["隐藏字段"]=c["hiddenFields"] if self.chance(s["Concealment"]) else []
             if a == "Watching" and self.chance(c["involvement"]):
                 mem["卷入"] = True
-        for changes in (c["hourly"], c["effects"]["TheftFailed"] if a=="Stealing" and not mem.get("偷窃事件",{}).get("成功") else c["effects"].get(a,{})):
+        from canteen import meal_effect
+        if a=="Eating":
+            mem["进食完成T"]=(self.hour+t)*60+10
+            effect=meal_effect(10,c["effects"][a],c.get("personalMealEffect"))
+        else: effect=c["effects"].get(a,{})
+        for changes in (c["hourly"], c["effects"]["TheftFailed"] if a=="Stealing" and not mem.get("偷窃事件",{}).get("成功") else effect):
             for k,v in changes.items():
-                if k == "Energy" and v > 0:
+                if k == "Energy" and v > 0 and a!="Eating":
                     v = round(v * (self.bases[self.base]["efficiency"] if self.base else c["publicRest"]))
                 s[k] += v
         for k in s.keys() - {"Inventory","Wealth","ObserverCount"}:

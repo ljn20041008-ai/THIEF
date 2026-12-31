@@ -73,11 +73,11 @@ dialog::backdrop{background:#091915a8}dialog button{color:white;float:right;posi
 <dialog id=card><button onclick="$('card').close()">关闭 ×</button><div id=sheet></div></dialog>
 <article id=info></article></section>
 <aside><div class=line><strong>三日时间线</strong><small>每行一天 · 点击格子回看　绿 休息　蓝 活动　橙 进食　金 资源事件</small></div><div id=rail></div></aside>
-<details><summary>相遇与风险判断 · 模拟居民</summary><p>仅用于单人测试。风险由居民数据指定，超出检索范围时无法读取财富。选择一次相遇查看当时的判断。</p><div id=meet></div></details>
+<details><summary>相遇与风险判断 · 模拟居民</summary><p>第五版 · 对方估值超过自身150%且其余条件满足时，80%触发，70%成功。转账金额为场景测试值，受实际余额限制。清扫只恢复名誉5点。选择一次相遇查看当时的判断。</p><div id=meet></div></details>
 <details><summary>个人事件记录</summary><div id=events></div></details>
 <details><summary>回放设置与数据</summary><button onclick="changeSky()">换组天气</button> <button onclick="downloadConfig()">导出角色参数</button></details>
 <details><summary>精力、饥饿和心情怎么算？</summary><p>三项均限制在 0–100。判断用步开始时的数值，面板显示结算后数值。</p>
-<p>精力每步 −6，睡眠额外恢复 26 × 据点效率，休息恢复 19 × 效率，取最近整数。≤25 时优先回去睡觉。饥饿每步 +4，进食额外 −32。达到 70 或到了饭点就找吃的，每日最多 3 次。</p>
+<p>精力每步 −6，睡眠额外恢复 26 × 据点效率，休息恢复 19 × 效率，取最近整数。≤25 时优先回去睡觉。饥饿每步 +4，普通餐进食10T后饥饿 −37、精力 +4。达到 70 或到了饭点就找吃的，每日最多 3 次。</p>
 <p>心情在紧张时 −4，交流 +3，看乐子 +6，娱乐 +8，偷窃失败 −10。低于 60 时可能发呆，≤55 时空闲会优先娱乐。紧急事件及基本需求可优先。</p></details>
 <details><summary>查看所选时步的原始 JSON 日志</summary><pre id=raw></pre></details>
 <footer>Python Agent 离线回放 · 模拟居民用于测试相遇与检索，公告使用社区公开记录。<span>← → 切换小时</span></footer></main>
@@ -289,7 +289,7 @@ function record(){
  }catch{cleanup();$('notice').textContent='当前浏览器不支持录屏，请用 Chrome 或 Edge'}
 }
 
-const personIcon=q=>({'中立执法者':'👮','疗愈师':'🩺','Meta捣蛋鬼':'👽','早餐店老板':'🧑‍🍳','音乐剧演员':'🎭','老年维修师':'🧰'}[q.角色]||'🧑‍🌾')
+const personIcon=q=>({'中立执法者':'👮','疗愈师':'🩺','Meta捣蛋鬼':'👽','厨师':'🧑‍🍳','音乐剧演员':'🎭','老年维修师':'🧰'}[q.角色]||'🧑‍🌾')
 const icons={FogRun:'🌫️',Volunteer:'🧹',Idle:'🍃',Slow:'👣',Success:'✨',Loot:'🎒',Fleeing:"💨",Leaving:"👣",Approaching:"🔎",Sleeping:'💤',Resting:'🍃',Eating:'🍞',Wandering:'👣',Observing:'👀',Watching:'🎵',Stealing:'🤏',Greet:'👋',Socializing:'💬',Moving:'🚶',ChangingShelter:'🎒',Anxious:'😰',Shopping:'🛒',SeekingCare:'🩹',Entertaining:'🎶'}
 const labels={...Object.fromEntries(Object.entries(cfg.shelters).map(([n,b])=>[n,b.xy])),商店:cfg.mock.shop,医疗设施:cfg.mock.clinic,公共区域:cfg.mock.public}
 let packFrame
@@ -318,7 +318,7 @@ function diaryPage(day){
  }
  if(log.some(r=>r.记忆变化.据点))lines.push('我换了个落脚的地方，现在选的是'+s.CurrentShelter+'。')
  if(!lines.length)lines.push('先记一下，今天是'+last.天气+'。')
- if(s.Wealth<cfg.mock.price&&!s.Inventory.includes('食物'))lines.push('连一份吃的都买不起了。下一顿怎么办呢？')
+ if(s.Wealth<Math.min(...Object.values(cfg.mock.menu).map(x=>x.price))&&!s.Inventory.includes('食物'))lines.push('连一份吃的都买不起了。下一顿怎么办呢？')
  else if(done)lines.push('今天就写到这儿。把本子收进背包里。')
  const title='第 '+(day+1)+' 天　'+weather
  const status=done?'已写完':'写到 '+last.当前时间.split(' ').at(-1)
@@ -564,11 +564,11 @@ $('tags').innerHTML=Object.entries(labels).map(([n,xy])=>{
 $('bubble').textContent=icons[s.CurrentAction]
 move(r)
 let q=m.检索
-let report=q?'模拟相遇 · '+q.角色+' · '+riskLabel(q)+'<br>'+(q.判定||'距离判断')+' · 初距 '+q.距离+' 格 / 检索半径 '+q.范围+' 格<br>'+(q.可检索?'财富 '+q.财富+' Nacaa币'+(q.财富基准!=null?' · 基准 '+q.财富基准:''):'超出范围，未读取财富')+(q.离开概率?' · 离开率 '+q.离开概率+'%':''):''
+let report=q?'模拟相遇 · '+q.角色+' · '+riskLabel(q)+'<br>'+(q.判定||'距离判断')+' · 初距 '+q.距离+' 格 / 检索半径 '+q.范围+' 格<br>'+(q.财富!=null?'自身 '+q.自身财富+' 币 · 对方估值 '+q.财富+' 币':'未评估财富'):''
 if(m.偷窃事件)report='成功率 '+m.偷窃事件.成功率+'% · '+m.偷窃事件.结果+(m.偷窃事件.成功?' '+reward(m.偷窃事件):'')+'<br>'+report
 $('info').innerHTML=`<div class=line><small>个人视角 · 行动决策</small><small>${r.日任务完成?"任务完成":"日任务"} ${r.任务已用步数}/${r.日任务步数} 步</small></div><h2>${icons[s.CurrentAction]} ${r.行动描述}</h2><small>${r.行动地址} 地图格 (${r.地图格})　·　据点 ${s.CurrentShelter}</small><p>${r.行动原因}　<small>${m.中断?'已打断上一行动':'已执行 '+r.已执行小时+' 小时'}</small></p>`+
 Object.entries({精力:'Energy',饥饿:'Hunger',心情:'Mood',名誉:'Reputation',内疚:'Guilt'}).map(([n,a])=>`<div class=meter>${n}<i><b style="width:${s[a]}%;background:${a=='Hunger'?'#ffbf79':'#87dacc'}"></b></i>${s[a]}</div>`).join('')+
-'<div id=note>'+[m.招呼?'👋 今天首次迎面相遇 · '+m.招呼.角色:'',m.交易?'购买食物 −'+cfg.mock.price+' Nacaa币 · 食物 +1':'',report,'食物 '+cfg.mock.price+' Nacaa币/份 · 今天已吃 '+r.已消耗食物+' / '+cfg.foodPerDay+' 份'].filter(Boolean).join('<br>')+'</div><button onclick="profile()">点击角色查看档案 ↗</button>';
+'<div id=note>'+[m.招呼?'👋 今天首次迎面相遇 · '+m.招呼.角色:'',m.交易?m.交易.方式+' · '+m.交易.菜品+' · 交付3T后 −'+m.交易.金额+'币 · 食物 +1':m.未交付?'未交付，不扣款':m.进食完成T?'进食10T · 饱腹+37 · 体力+4':'',report,'失味食堂 · 普通料理5–18币/份 · 今天已吃 '+r.已消耗食物+' / '+cfg.foodPerDay+' 份'].filter(Boolean).join('<br>')+'</div><button onclick="profile()">点击角色查看档案 ↗</button>';
 $('info').insertAdjacentHTML('beforeend','<small>本步变化　'+Object.entries({Energy:'精力',Hunger:'饥饿',Mood:'心情'}).map(([a,n])=>n+(r.变化[a]>0?'+':'')+r.变化[a]).join('　')+'</small>')
 $('raw').textContent=JSON.stringify(r,null,2);
 [...$('rail').children].forEach((b,i)=>b.className=i===t?'selected':'')}
